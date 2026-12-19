@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Camili Dance | Jogo de dança</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand"><div class="mark">C<span>.</span></div><div><strong>CAMILI DANCE</strong><small>Jogo de dança</small></div></div>
+      <div class="topbar-actions"><button id="backToMenu" class="button secondary" hidden>← Músicas</button><div id="engineStatus" class="engine" hidden role="status">IA aguardando ativação</div>
+      </div>
+    </header>
+
+    <section id="menuView" class="menu-view" aria-label="Menu de músicas">
+      <div class="menu-heading">
+        <div><h1>Escolha sua <em>dança.</em></h1><p>Selecione uma coreografia para começar.</p></div>
+        <label class="button primary upload menu-import">＋ Importar vídeo<input type="file" id="menuFile" accept="video/*"></label>
+      </div>
+      <div id="localServerNotice" class="server-note" hidden><strong>Abra o jogo pelo iniciar.cmd</strong><span>Para listar seus vídeos da pasta <b>musicas</b> e reproduzir links do YouTube, execute o inicializador e entre em <a href="http://127.0.0.1:4187/">127.0.0.1:4187</a>.</span></div>
+      <div class="library-toolbar">
+        <label class="search-box"><span>⌕</span><input id="songSearch" type="search" placeholder="Buscar músicas" aria-label="Buscar músicas"></label>
+        <button id="refreshSongs" class="button secondary">Atualizar biblioteca</button>
+      </div>
+      <div id="libraryAnalysis" class="library-analysis" hidden>
+        <div class="library-analysis-row"><strong id="libraryAnalysisStatus" role="status"></strong><div class="library-analysis-controls"><span id="libraryAnalysisPercent"></span><button id="cancelLibraryAnalysis" class="button text" hidden>Cancelar</button></div></div>
+        <progress id="libraryAnalysisProgress" max="100" value="0" aria-label="Progresso da análise das músicas"></progress>
+      </div>
+      <div class="library-title"><h2>Suas músicas</h2><span id="songCount" class="muted"></span></div>
+      <div id="songGrid" class="song-grid" aria-live="polite"></div>
+      <div id="emptySongs" class="empty-songs" hidden>Nenhuma música encontrada.</div>
+      <div class="library-bottom">
+        <section class="library-panel">
+          <h2>Vídeos no computador</h2>
+          <p>Salve seus vídeos MP4, WebM ou MOV na pasta <strong>musicas</strong>. A biblioteca é atualizada automaticamente.</p>
+        </section>
+        <form id="addSongForm" class="library-panel">
+          <h2>Adicionar do YouTube</h2>
+          <div class="add-fields"><label for="songTitle">Nome da música<input required maxlength="100" id="songTitle" placeholder="Ex.: minha música favorita"></label><label for="songUrl">Link do vídeo<input required id="songUrl" type="url" placeholder="https://www.youtube.com/watch?v=..."></label></div>
+          <div class="add-actions"><button class="button primary" type="submit">Adicionar música</button><a class="button text" href="https://www.youtube.com/results?search_query=coreografia+dan%C3%A7a+completa" target="_blank" rel="noopener">Buscar no YouTube</a></div>
+          <p id="addSongStatus" class="form-status" role="status"></p>
+        </form>
+      </div>
+    </section>
+
+    <video id="analysisVideo" class="analysis-video-hidden" muted playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
+    <div id="gameView" hidden>
+
+    <section id="scoreStats" class="stats" aria-label="Placar da sessão">
+      <div class="metric"><span>PONTUAÇÃO</span><strong id="points">0</strong></div>
+      <div class="metric"><span>PRECISÃO MÉDIA</span><strong id="accuracy">–</strong><div class="mini-track"><i id="accuracyBar"></i></div></div>
+      <div class="metric"><span>COMBO</span><strong id="combo">0<span class="mult">×</span></strong></div>
+      <div class="metric feedback"><span>SEU MOVIMENTO</span><strong id="grade">Pronto?</strong><small id="gradeDetail">Inicie quando estiver preparado</small></div>
+    </section>
+
+    <section id="duetStats" class="duet-stats" aria-label="Placar dos jogadores" hidden>
+      <article class="duet-card player-one"><div class="duet-name"><i></i> Jogador 1</div><div class="duet-values"><div><span>Pontos</span><strong id="duetPoints1">0</strong></div><div><span>Precisão</span><strong id="duetAccuracy1">–</strong></div><div><span>Combo</span><strong id="duetCombo1">0×</strong></div><div class="duet-feedback"><span id="duetGrade1">Pronto?</span><small id="duetDetail1">Aguardando início</small></div></div></article>
+      <article class="duet-card player-two"><div class="duet-name"><i></i> Jogador 2</div><div class="duet-values"><div><span>Pontos</span><strong id="duetPoints2">0</strong></div><div><span>Precisão</span><strong id="duetAccuracy2">–</strong></div><div><span>Combo</span><strong id="duetCombo2">0×</strong></div><div class="duet-feedback"><span id="duetGrade2">Pronto?</span><small id="duetDetail2">Aguardando início</small></div></div></article>
+      <article id="duetCard3" class="duet-card player-three" hidden><div class="duet-name"><i></i> Jogador 3</div><div class="duet-values"><div><span>Pontos</span><strong id="duetPoints3">0</strong></div><div><span>Precisão</span><strong id="duetAccuracy3">-</strong></div><div><span>Combo</span><strong id="duetCombo3">0×</strong></div><div class="duet-feedback"><span id="duetGrade3">Pronto?</span><small id="duetDetail3">Aguardando início</small></div></div></article>
+      <article id="duetCard4" class="duet-card player-four" hidden><div class="duet-name"><i></i> Jogador 4</div><div class="duet-values"><div><span>Pontos</span><strong id="duetPoints4">0</strong></div><div><span>Precisão</span><strong id="duetAccuracy4">-</strong></div><div><span>Combo</span><strong id="duetCombo4">0×</strong></div><div class="duet-feedback"><span id="duetGrade4">Pronto?</span><small id="duetDetail4">Aguardando início</small></div></div></article>
+    </section>
+
+    <section class="game" aria-label="Tela de dança">
+      <div class="game-header"><div class="source"><span class="dot"></span><strong>Referência</strong><span id="sourceName" class="source-name">Demonstração</span></div><span class="tag" id="referenceState">DEMO</span></div>
+      <div id="practiceMessage" class="practice-message" hidden><strong>Prática livre</strong><span>O YouTube não disponibiliza os quadros para pontuação automática.</span></div>
+      <div class="stage" id="refStage">
+        <div id="youtubeLayer" class="youtube-layer" hidden></div>
+        <video id="referenceVideo" playsinline preload="metadata" hidden></video>
+        <canvas id="referenceCanvas" width="1280" height="720" aria-label="Coreografia de referência"></canvas>
+        <div class="stage-label" id="moveLabel">Braços para cima</div>
+
+        <video id="webcam" class="webcam-source" muted playsinline aria-hidden="true" tabindex="-1"></video>
+        <div id="cameraGrid" class="camera-grid" data-players="1" aria-label="Câmera compartilhada por jogador">
+          <aside id="cameraWindow" class="player-window camera-player-1" aria-label="Esqueleto do jogador 1">
+            <div class="player-header"><span><i class="dot"></i><span id="cameraTitle">Jogador 1</span></span><span id="cameraState">OFF</span></div>
+            <div id="cameraStage" class="player-stage">
+              <canvas id="cameraCanvas" width="240" height="240" aria-label="Esqueleto do jogador 1"></canvas>
+              <div class="camera-placeholder" id="cameraPlaceholder"><button id="cameraButton" class="button primary compact">Ativar câmera</button></div>
+            </div>
+            <div class="player-footer" id="trackingLabel">Câmera desligada</div>
+          </aside>
+          <aside id="cameraWindow2" class="player-window camera-player-2" aria-label="Esqueleto do jogador 2" hidden>
+            <div class="player-header"><span><i class="dot"></i><span id="cameraTitle2">Jogador 2</span></span><span id="cameraState2">OFF</span></div>
+            <div id="cameraStage2" class="player-stage">
+              <canvas id="cameraCanvas2" width="240" height="240" aria-label="Esqueleto do jogador 2"></canvas>
+              <div class="camera-placeholder" id="cameraPlaceholder2"><span>Câmera desligada</span></div>
+            </div>
+            <div class="player-footer" id="trackingLabel2">Câmera desligada</div>
+          </aside>
+          <aside id="cameraWindow3" class="player-window camera-player-3" aria-label="Esqueleto do jogador 3" hidden>
+            <div class="player-header"><span><i class="dot"></i><span id="cameraTitle3">Jogador 3</span></span><span id="cameraState3">OFF</span></div>
+            <div id="cameraStage3" class="player-stage">
+              <canvas id="cameraCanvas3" width="240" height="240" aria-label="Esqueleto do jogador 3"></canvas>
+              <div class="camera-placeholder" id="cameraPlaceholder3"><span>Câmera desligada</span></div>
+            </div>
+            <div class="player-footer" id="trackingLabel3">Câmera desligada</div>
+          </aside>
+          <aside id="cameraWindow4" class="player-window camera-player-4" aria-label="Esqueleto do jogador 4" hidden>
+            <div class="player-header"><span><i class="dot"></i><span id="cameraTitle4">Jogador 4</span></span><span id="cameraState4">OFF</span></div>
+            <div id="cameraStage4" class="player-stage">
+              <canvas id="cameraCanvas4" width="240" height="240" aria-label="Esqueleto do jogador 4"></canvas>
+              <div class="camera-placeholder" id="cameraPlaceholder4"><span>Câmera desligada</span></div>
+            </div>
+            <div class="player-footer" id="trackingLabel4">Câmera desligada</div>
+          </aside>
+        </div>
+      </div>
+      <div id="transport" class="transport">
+        <div class="play-controls"><button class="button primary play" id="play">▶ Iniciar</button><button class="button secondary" id="reset">Reiniciar</button></div>
+        <div class="timeline"><div class="time-row"><span id="currentTime">0:00</span><span id="duration">0:24</span></div><progress id="progress" max="24" value="0"></progress></div>
+      </div>
+    </section>
+
+    <section class="tools" aria-label="Configurações da dança">
+      <div class="tool-group">
+        <label class="button secondary upload">Importar vídeo<input type="file" id="file" accept="video/*"></label>
+        <button id="demo" class="button text">Usar demo</button>
+        <button id="export" class="button text" disabled title="Exporta os pontos detectados durante a reprodução">Exportar pose</button>
+      </div>
+      <div class="tool-group">
+        <a id="openYouTube" class="button secondary" target="_blank" rel="noopener" hidden>Abrir no YouTube</a>
+        <button id="camToggle" class="button secondary">Ativar câmera</button>
+        <button id="cameraSize" class="button secondary" aria-pressed="false">Ampliar janelas</button>
+        <label class="players-select">Jogadores <select id="playerCount" aria-label="Número de jogadores"><option value="1">1 jogador</option><option value="2">2 jogadores</option><option value="3">3 jogadores</option><option value="4">4 jogadores</option></select></label>
+        <label id="mirrorSwitch" class="switch"><input type="checkbox" id="mirror" checked> Espelhar coreografia</label>
+        <label id="skeletonSwitch" class="switch"><input type="checkbox" id="referenceSkeleton"> Referência em esqueleto</label>
+      </div>
+    </section>
+    <div class="notice" id="notice" role="status">Importe uma coreografia ou use a demonstração. Ative a câmera para pontuar; apenas o esqueleto será exibido.</div>
+    </div>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1209 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Camili Dance | Jogo de dança</title>
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #190d18;
+  --panel: #2a1727;
+  --line: #533048;
+  --text: #fff3f9;
+  --muted: #d3adc5;
+  --rose: #ff85bd;
+  --blush: #ffd0e6;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 10% -25%, #55213f 0, transparent 50%),var(--bg); color: var(--text); font: 16px system-ui,-apple-system,Segoe UI,sans-serif; }
+main { width: min(100%, 1480px); margin: 0 auto; padding: 17px 28px 14px; }
+.topbar,.brand,.source,.game-header,.player-header,.transport,.play-controls,.time-row,.tools,.tool-group { display: flex; align-items: center; gap: 12px; }
+.topbar { justify-content: space-between; margin-bottom: 13px; }
+.brand { gap: 10px; }
+.mark { display: flex; align-items: center; justify-content: center; flex: none; width: 43px; height: 43px; border-radius: 13px; background: linear-gradient(145deg,#ffd0e6,#ff85bd); color: #381429; font-size: 26px; font-weight: 950; letter-spacing: -2px; box-shadow: 0 6px 22px #f76dac32; }
+.mark span { color: #aa386d; }
+.brand strong { display: block; font-size: 17px; letter-spacing: 1.8px; }
+.brand small { color: var(--muted); font-size: 12px; }
+.engine { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 8px 12px; background: #2a1727; text-align: right; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr); gap: 10px; margin-bottom: 14px; }
+.metric { position: relative; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; display: flex; flex-direction: column; gap: 4px; padding: 10px 14px; min-height: 78px; overflow: hidden; }
+.metric>span { font-size: 11px; letter-spacing: .6px; color: var(--muted); font-weight: 800; }
+.metric strong { font-size: clamp(23px, 2.45vw, 32px); line-height: 1.05; font-variant-numeric: tabular-nums; }
+.metric:first-child strong,.feedback strong { color: var(--rose); }
+.feedback strong { font-size: clamp(19px, 2vw, 27px); }
+.metric small { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mult { color: var(--muted); font-size: .68em; padding-left: 3px; }
+.mini-track { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: var(--line); }
+.mini-track i { width: 0; display: block; height: 100%; background: linear-gradient(90deg,#e95699,#ffb8db); transition: width .2s; }
+.game { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: 0 12px 36px #0c040d70; }
+.game-header { justify-content: space-between; padding: 10px 15px; }
+.source { min-width: 0; gap: 9px; font-size: 14px; }
+.dot { display: inline-block; width: 8px; height: 8px; flex: none; background: var(--rose); border-radius: 50%; }
+.source .dot { background: var(--blush); }
+.source-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
+.tag { flex: none; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; font-size: 11px; font-weight: 750; letter-spacing: .5px; padding: 3px 7px; }
+.stage { position: relative; isolation: isolate; width: 100%; aspect-ratio: 16 / 9; max-height: 65vh; min-height: 240px; background: #000; overflow: hidden; }
+.stage>video,.stage>canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.stage>video[hidden] { display: none; }
+.stage.skeleton-reference>video { opacity: 0; pointer-events: none; }
+.stage>video { z-index: 0; }
+.stage>canvas { z-index: 1; pointer-events: none; }
+.stage-label { position: absolute; z-index: 2; bottom: 16px; left: 16px; max-width: 62%; border-radius: 8px; padding: 8px 11px; font-weight: 650; font-size: 14px; background: #160b14d9; border: 1px solid #ffb8db40; color: var(--text); }
+.player-window { position: absolute; z-index: 3; right: 16px; bottom: 16px; width: clamp(140px, 16.3%, 300px); aspect-ratio: 2 / 1; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; border: 1px solid #b95588; box-shadow: 0 6px 24px #000b; background: #160b13; }
+.player-header { justify-content: space-between; gap: 5px; padding: 3px 7px; flex: none; color: var(--muted); font-size: 10px; }
+.player-header>span:first-child { display: flex; align-items: center; gap: 6px; font-weight: 750; color: var(--text); font-size: 12px; }
+.player-header .dot { width: 7px; height: 7px; }
+#cameraState { white-space: nowrap; font-size: 10px; letter-spacing: .3px; }
+.player-stage { position: relative; width: 100%; flex: 1; min-height: 0; overflow: hidden; background: #000; }
+/* The webcam stays running for pose recognition but its real image is never painted on screen. */
+.player-stage video { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; overflow: hidden; clip-path: inset(50%); }
+.player-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.camera-placeholder { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; background: #000; padding: 8px; }
+.camera-placeholder[hidden] { display: none; }
+.player-footer { min-height: 16px; padding: 2px 6px; flex: none; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.transport { gap: 18px; padding: 11px 14px; }
+.play-controls { flex: none; gap: 8px; }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; text-decoration: none; border: 1px solid transparent; border-radius: 9px; padding: 10px 14px; font: 650 14px system-ui; cursor: pointer; color: var(--text); min-height: 40px; }
+.button.primary { background: linear-gradient(135deg,#ffb8db,#ff85bd); color: #321020; }
+.button.primary:hover { background: #ffb8db; }
+.button.secondary { background: #43243b; border-color: #623751; }
+.button.secondary:hover { background: #59304b; border-color: #f494c1; }
+.button.text { background: transparent; color: var(--muted); padding-inline: 8px; }
+.button.text:hover { color: #fff; }
+.button.compact { font-size: 12px; min-height: 34px; padding: 8px 10px; }
+.button:disabled { opacity: .45; cursor: not-allowed; }
+.button:focus-visible,.upload:focus-within,input:focus-visible { outline: 2px solid var(--blush); outline-offset: 3px; }
+.play { min-width: 112px; }
+.timeline { min-width: 0; flex: 1; }
+.time-row { justify-content: space-between; color: var(--muted); font-size: 12px; margin-bottom: 5px; font-variant-numeric: tabular-nums; }
+progress { width: 100%; height: 7px; display: block; appearance: none; border: 0; border-radius: 12px; background: var(--line); overflow: hidden; }
+progress::-webkit-progress-bar { background: var(--line); }
+progress::-webkit-progress-value { background: linear-gradient(90deg,#e95699,#ffb8db); }
+progress::-moz-progress-bar { background: var(--rose); }
+.tools { flex-wrap: wrap; justify-content: space-between; padding: 11px 0 0; gap: 8px 14px; }
+.tool-group { flex-wrap: wrap; gap: 6px 12px; }
+.upload input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.switch { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.switch input { width: 16px; height: 16px; accent-color: var(--rose); margin: 0; }
+.notice { color: var(--muted); font-size: 13px; line-height: 1.45; margin-top: 8px; }
+.notice.error { color: #ffb3c5; }
+@media(max-width: 850px) {
+  main { padding: 12px; }
+  .stage { max-height: none; }
+  .tools { align-items: flex-start; }
+  .metric { padding: 10px; }
+  .metric>span { font-size: 10px; }
+  .transport { gap: 12px; }
+}
+@media(max-width: 575px) {
+  main { padding: 10px; }
+  .brand strong { font-size: 14px; letter-spacing: 1px; }
+  .engine { padding: 6px 8px; font-size: 10px; max-width: 39%; }
+  .mark { width: 37px; height: 37px; font-size: 23px; }
+  .stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; margin-bottom: 10px; }
+  .metric { min-height: 61px; padding: 8px 10px; }
+  .metric strong { font-size: 23px; }
+  .feedback strong { font-size: 18px; }
+  .stage { min-height: 225px; }
+  .player-window { right: 7px; bottom: 7px; width: max(120px, 30%); }
+  .player-header { padding: 5px 6px; }
+  .player-header>span:first-child { font-size: 11px; }
+  #cameraState { font-size: 8px; }
+  .player-footer { min-height: 14px; font-size: 8px; padding: 2px 5px; }
+  .stage-label { bottom: 8px; left: 8px; max-width: 55%; padding: 6px 8px; font-size: 11px; }
+  .transport { padding: 9px; flex-wrap: wrap; gap: 9px; }
+  .timeline { flex-basis: 100%; }
+  .tools { padding-top: 8px; }
+  .button { min-height: 36px; padding: 8px 11px; font-size: 13px; }
+  .button.compact { font-size: 10px; padding: 6px; min-height: 28px; }
+}
+
+/* Menu de músicas */
+[hidden] { display: none !important; }
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+.menu-view { max-width: 1250px; margin: 25px auto 0; }
+.menu-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 25px; }
+.menu-heading h1 { font-size: clamp(30px,4.8vw,56px); letter-spacing: -2px; margin: 0 0 6px; line-height: 1.05; }
+.menu-heading h1 em { font-style: normal; color: var(--rose); }
+.menu-heading p { color: var(--muted); margin: 0; }
+.menu-import { min-height: 44px; flex: none; }
+.library-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.search-box { display: flex; align-items: center; gap: 8px; width: min(100%, 390px); height: 44px; border: 1px solid var(--line); border-radius: 10px; color: var(--rose); padding: 0 11px; background: #2a1727; }
+.search-box span { font-size: 24px; }
+.search-box input { background: transparent; color: var(--text); width: 100%; border: 0; outline: none; font: inherit; font-size: 15px; }
+.search-box input::placeholder,.add-fields input::placeholder { color: #b38ca5; }
+.search-box:focus-within,.add-fields input:focus-visible { border-color: var(--rose); outline: 1px solid var(--rose); }
+.library-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 24px 0 12px; }
+.library-title h2,.library-panel h2 { font-size: 19px; margin: 0; }
+.muted { color: var(--muted); font-size: 13px; }
+.song-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(244px,1fr)); gap: 15px; }
+.song-card { position: relative; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); overflow: hidden; display: flex; flex-direction: column; min-width: 0; box-shadow: 0 8px 22px #10050d30; }
+.song-card:hover { border-color: #d76ba0; }
+.song-cover { display: grid; place-items: center; aspect-ratio: 16 / 9; background: linear-gradient(145deg,#69304f,#2c1026 65%); overflow: hidden; position: relative; }
+.song-cover img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.song-cover .cover-icon { font-size: 58px; font-weight: 800; color: #ffd0e6; text-shadow: 0 0 22px #ff85bd80; }
+.song-cover.demo-cover { background: radial-gradient(ellipse at 50% 65%,#843769,#38152f 60%,#180d18); }
+.song-cover.local-cover { background: radial-gradient(ellipse at 25% 20%,#7a345a,#36162c 55%,#20101f); }
+.song-info { padding: 15px; flex: 1; display: flex; flex-direction: column; gap: 11px; }
+.song-info h3 { margin: 0; line-height: 1.25; font-size: 20px; overflow-wrap: anywhere; }
+.song-description { color: var(--muted); font-size: 13px; line-height: 1.4; margin: 0; }
+.song-actions { display: flex; align-items: center; gap: 7px; margin-top: auto; }
+.song-actions .primary { flex: 1; }
+.song-remove { min-width: 36px; color: #efb0cf; font-size: 17px; padding: 8px; }
+.library-bottom { margin-top: 20px; display: grid; grid-template-columns: 1fr 1.5fr; gap: 16px; }
+.library-panel { border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: 18px; min-width: 0; }
+.library-panel p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 10px 0 0; }
+.add-fields { display: grid; grid-template-columns: 1fr 1.3fr; gap: 11px; margin: 15px 0 12px; }
+.add-fields label { color: var(--muted); display: flex; flex-direction: column; gap: 5px; font-size: 13px; min-width: 0; }
+.add-fields input { height: 40px; width: 100%; border-radius: 7px; border: 1px solid var(--line); background: #1b0e1a; color: var(--text); padding: 8px 10px; font: 14px system-ui; }
+.add-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.form-status:empty { display: none; }
+.form-status.error { color: #ffb3c5; }
+.server-note { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; padding: 12px 14px; background: #3c2337; border: 1px solid #985375; border-radius: 9px; color: var(--muted); font-size: 14px; }
+.server-note strong,.server-note a { color: var(--blush); }
+.empty-songs { padding: 30px; text-align: center; color: var(--muted); }
+.practice-message { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 5px 14px; border-top: 1px solid var(--line); padding: 9px 15px; color: var(--muted); font-size: 13px; }
+.practice-message strong { color: var(--blush); }
+/* The embedded player and camera are adjacent, never layered on one another. */
+.stage.youtube-mode { padding: 10px; display: grid; grid-template-columns: minmax(0,1fr) clamp(140px,16.3%,300px); gap: 10px; min-height: 0; max-height: none; aspect-ratio: auto; align-items: end; }
+.youtube-layer { display: grid; place-items: center; width: 100%; min-height: 200px; aspect-ratio: 16 / 9; background: #000; position: relative; overflow: hidden; }
+.youtube-layer iframe { border: 0; width: 100%; height: 100%; min-height: 200px; display: block; }
+.youtube-layer .youtube-fallback { padding: 18px; max-width: 520px; text-align: center; color: var(--muted); }
+.youtube-fallback strong { font-size: 20px; color: var(--text); display: block; }
+.youtube-fallback p { margin: 10px 0 16px; line-height: 1.45; }
+.stage.youtube-mode .player-window { position: relative; align-self: end; right: auto; bottom: auto; width: 100%; }
+@media(max-width:750px) {
+  .menu-view { margin-top: 15px; }
+  .menu-heading { align-items: flex-start; flex-direction: column; }
+  .song-grid { grid-template-columns: repeat(auto-fill,minmax(180px,1fr)); }
+  .library-bottom { grid-template-columns: 1fr; }
+  .stage.youtube-mode { grid-template-columns: 1fr; }
+  .stage.youtube-mode .player-window { justify-self: end; width: min(250px,36%); }
+}
+@media(max-width:460px) {
+  .song-grid { grid-template-columns: 1fr; }
+  .menu-heading h1 { letter-spacing: -1px; }
+  .library-toolbar { flex-wrap: wrap; }
+  .search-box { width: 100%; }
+  .add-fields { grid-template-columns: 1fr; }
+  .topbar-actions { gap: 4px; }
+  .topbar-actions .button { padding: 6px 8px; font-size: 11px; }
+}
+
+/* Melhor enquadramento corporal e modo para dois jogadores. */
+.player-window { aspect-ratio: 16 / 11; }
+.player-stage canvas { object-fit: fill; }
+.player-footer { padding: 3px 6px; min-height: 18px; }
+.player-window.camera-large { width: clamp(180px,28%,390px); aspect-ratio: 4 / 3; }
+.player-window.duet-camera { width: clamp(190px,26%,365px); aspect-ratio: 16 / 10; }
+.player-window.duet-camera.camera-large { width: clamp(210px,34%,450px); aspect-ratio: 16 / 10; }
+.stage.youtube-mode.duet-mode { grid-template-columns: minmax(0,1fr) clamp(180px,26%,365px); }
+.stage.youtube-mode.camera-expanded { grid-template-columns: minmax(0,1fr) clamp(180px,28%,390px); }
+.stage.youtube-mode.duet-mode.camera-expanded { grid-template-columns: minmax(0,1fr) clamp(210px,34%,450px); }
+.stage.youtube-mode .player-window { width: 100%; }
+.players-select { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.players-select select { appearance: auto; min-height: 36px; background: #43243b; border: 1px solid #623751; border-radius: 8px; color: var(--text); padding: 5px 9px; font: 650 13px system-ui; cursor: pointer; }
+.players-select select:disabled { opacity: .6; cursor: not-allowed; }
+.duet-stats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-bottom: 14px; }
+.duet-card { --player-color: #ff85bd; background: var(--panel); border: 1px solid var(--line); border-radius: 13px; padding: 11px 15px; min-width: 0; }
+.duet-card.player-two { --player-color: #b8a6ff; }
+.duet-card.player-three { --player-color: #8ee9cb; }
+.duet-card.player-four { --player-color: #ffd08a; }
+.player-window.group-camera {width:clamp(230px,34%,460px);aspect-ratio:16/10;}
+.player-window.group-camera.camera-large {width:clamp(260px,42%,550px);aspect-ratio:16/10;}
+.stage.youtube-mode.group-mode {grid-template-columns:minmax(0,1fr) clamp(230px,34%,460px);}
+.stage.youtube-mode.group-mode.camera-expanded {grid-template-columns:minmax(0,1fr) clamp(260px,42%,550px);}
+@media(max-width:760px){
+  .stage.youtube-mode.group-mode,.stage.youtube-mode.group-mode.camera-expanded {grid-template-columns:1fr;}
+  .player-window.group-camera,.player-window.group-camera.camera-large {width:max(160px,48%);}
+}
+.duet-name { display: flex; align-items: center; gap: 8px; color: var(--player-color); font-weight: 750; font-size: 13px; margin-bottom: 8px; }
+.duet-name i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--player-color); }
+.duet-values { display: grid; grid-template-columns: .9fr .8fr .65fr 1.4fr; gap: 10px; }
+.duet-values>div { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.duet-values span { font-size: 11px; color: var(--muted); font-weight: 600; }
+.duet-values strong { color: var(--text); font-size: 22px; font-variant-numeric: tabular-nums; line-height: 1.05; }
+.duet-values .duet-feedback span { color: var(--player-color); font-size: 18px; line-height: 1.1; font-weight: 750; }
+.duet-values small { color: var(--muted); font-size: 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media(max-width:750px) {
+  .duet-stats { grid-template-columns: 1fr; gap: 7px; }
+  .duet-card { padding: 9px 11px; }
+  .duet-values strong { font-size: 19px; }
+  .duet-values .duet-feedback span { font-size: 15px; }
+  .stage.youtube-mode.duet-mode,.stage.youtube-mode.camera-expanded,.stage.youtube-mode.duet-mode.camera-expanded { grid-template-columns: 1fr; }
+  .stage.youtube-mode .player-window { width: min(240px,38%); }
+  .stage.youtube-mode .player-window.duet-camera,.stage.youtube-mode .player-window.camera-large { width: min(330px,55%); }
+}
+@media(max-width:575px) {
+  .player-window { width: max(120px,29%); }
+  .player-window.camera-large,.player-window.duet-camera { width: max(150px,39%); }
+  .player-window.duet-camera.camera-large { width: max(175px,47%); }
+  .player-footer { min-height: 15px; padding: 2px 5px; }
+}
+
+/* Compact queue status. The video is decoded locally without rendering a preview. */
+.analysis-video-hidden { position:fixed; left:-10000px; top:0; width:1px; height:1px; opacity:0; pointer-events:none; }
+.library-analysis { margin-top:12px; padding:12px 15px; border:1px solid var(--line); border-radius:12px; background:var(--panel); }
+.library-analysis-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; font-size:13px; }
+.library-analysis-controls { display:flex; align-items:center; gap:12px; flex:none; }
+.library-analysis-controls .button { padding:3px 7px; }
+#libraryAnalysisPercent { color:var(--rose); font-weight:750; font-variant-numeric:tabular-nums; }
+.library-analysis.done #libraryAnalysisPercent, .song-status.ready { color:#a1e7bb; }
+.library-analysis.error #libraryAnalysisPercent, .song-status.failed { color:#ffc3a2; }
+.song-status { width:fit-content; display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700; color:var(--muted); }
+.song-status::before { content:""; width:7px; height:7px; border-radius:50%; background:currentColor; }
+.song-status.working { color:var(--rose); }
+/* One compact, private skeleton window for each active player. */
+.stage>video.webcam-source {position:absolute;inset:auto;left:-10000px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;clip-path:inset(50%);}
+.camera-grid {position:absolute;inset:0;z-index:3;pointer-events:none;--camera-size:clamp(92px,10.2%,160px);--camera-gap:12px;}
+.camera-grid.camera-expanded {--camera-size:clamp(108px,14%,205px);}
+.camera-grid .player-window {position:absolute;inset:auto;width:var(--camera-size);height:auto;aspect-ratio:1/1;max-height:calc(50% - var(--camera-gap) * 1.5);min-width:0;pointer-events:auto;border:1px solid color-mix(in srgb,var(--camera-color) 70%,#301727);border-radius:9px;box-shadow:0 3px 15px #000a;background:#160b13;}
+.camera-grid .camera-player-1 {--camera-color:#ff85bd;bottom:var(--camera-gap);left:var(--camera-gap);}
+.camera-grid .camera-player-2 {--camera-color:#b8a6ff;bottom:var(--camera-gap);right:var(--camera-gap);}
+.camera-grid .camera-player-3 {--camera-color:#8ee9cb;top:var(--camera-gap);left:var(--camera-gap);}
+.camera-grid .camera-player-4 {--camera-color:#ffd08a;top:var(--camera-gap);right:var(--camera-gap);}
+.camera-grid .player-header {padding:4px 6px;font-size:9px;line-height:1;}
+.camera-grid .player-header>span:first-child {color:var(--camera-color);font-size:10px;gap:4px;white-space:nowrap;}
+.camera-grid .player-header .dot {background:var(--camera-color);box-shadow:none;width:6px;height:6px;}
+.camera-grid .player-footer {min-height:16px;padding:3px 5px;font-size:9px;line-height:1.1;}
+.camera-grid .camera-placeholder {padding:3px;text-align:center;font-size:10px;color:var(--muted);}
+.camera-grid .camera-placeholder .button {font-size:10px;padding:5px 7px;min-height:26px;max-width:100%;white-space:normal;}
+.stage-label {left:50%;bottom:12px;transform:translateX(-50%);max-width:48%;text-align:center;pointer-events:none;}
+/* Keep embedded-video controls unobstructed; its player windows live alongside it. */
+.stage.youtube-mode {grid-template-columns:minmax(0,1fr) minmax(104px,23%);align-items:center;gap:12px;}
+.stage.youtube-mode .camera-grid {position:relative;inset:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-self:end;justify-items:end;pointer-events:auto;}
+.stage.youtube-mode .camera-grid[data-players="1"] {grid-template-columns:1fr;}
+.stage.youtube-mode .camera-grid .player-window {position:relative;inset:auto;width:100%;max-width:160px;max-height:none;aspect-ratio:1/1;}
+.stage.youtube-mode .camera-grid.camera-expanded .player-window {max-width:205px;}
+.stage.youtube-mode .camera-grid[data-players="1"] .player-window {max-width:145px;}
+@media(max-width:800px){
+  .camera-grid {--camera-size:clamp(78px,13%,115px);--camera-gap:7px;}
+  .camera-grid.camera-expanded {--camera-size:clamp(92px,17%,142px);}
+  .camera-grid .player-header>span:first-child {font-size:9px;}
+  .camera-grid .player-header {padding:4px;font-size:8px;}
+  .camera-grid .player-footer {font-size:8px;}
+  .stage.youtube-mode {grid-template-columns:1fr;gap:8px;}
+  .stage.youtube-mode .camera-grid {grid-template-columns:repeat(4,minmax(0,1fr));justify-items:start;}
+  .stage.youtube-mode .camera-grid[data-players="1"] {grid-template-columns:repeat(4,minmax(0,1fr));}
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand"><div class="mark">C<span>.</span></div><div><strong>CAMILI DANCE</strong><small>Jogo de dança</small></div></div>
+      <div class="topbar-actions"><button id="backToMenu" class="button secondary" hidden>← Músicas</button><div id="engineStatus" class="engine" hidden role="status">IA aguardando ativação</div>
+      </div>
+    </header>
+
+    <section id="menuView" class="menu-view" aria-label="Menu de músicas">
+      <div class="menu-heading">
+        <div><h1>Escolha sua <em>dança.</em></h1><p>Selecione uma coreografia para começar.</p></div>
+        <label class="button primary upload menu-import">＋ Importar vídeo<input type="file" id="menuFile" accept="video/*"></label>
+      </div>
+      <div id="localServerNotice" class="server-note" hidden><strong>Abra o jogo pelo iniciar.cmd</strong><span>Para listar seus vídeos da pasta <b>musicas</b> e reproduzir links do YouTube, execute o inicializador e entre em <a href="http://127.0.0.1:4187/">127.0.0.1:4187</a>.</span></div>
+      <div class="library-toolbar">
+        <label class="search-box"><span>⌕</span><input id="songSearch" type="search" placeholder="Buscar músicas" aria-label="Buscar músicas"></label>
+        <button id="refreshSongs" class="button secondary">Atualizar biblioteca</button>
+      </div>
+      <div id="libraryAnalysis" class="library-analysis" hidden>
+        <div class="library-analysis-row"><strong id="libraryAnalysisStatus" role="status"></strong><div class="library-analysis-controls"><span id="libraryAnalysisPercent"></span><button id="cancelLibraryAnalysis" class="button text" hidden>Cancelar</button></div></div>
+        <progress id="libraryAnalysisProgress" max="100" value="0" aria-label="Progresso da análise das músicas"></progress>
+      </div>
+      <div class="library-title"><h2>Suas músicas</h2><span id="songCount" class="muted"></span></div>
+      <div id="songGrid" class="song-grid" aria-live="polite"></div>
+      <div id="emptySongs" class="empty-songs" hidden>Nenhuma música encontrada.</div>
+      <div class="library-bottom">
+        <section class="library-panel">
+          <h2>Vídeos no computador</h2>
+          <p>Salve seus vídeos MP4, WebM ou MOV na pasta <strong>musicas</strong>. A biblioteca é atualizada automaticamente.</p>
+        </section>
+        <form id="addSongForm" class="library-panel">
+          <h2>Adicionar do YouTube</h2>
+          <div class="add-fields"><label for="songTitle">Nome da música<input required maxlength="100" id="songTitle" placeholder="Ex.: minha música favorita"></label><label for="songUrl">Link do vídeo<input required id="songUrl" type="url" placeholder="https://www.youtube.com/watch?v=..."></label></div>
+          <div class="add-actions"><button class="button primary" type="submit">Adicionar música</button><a class="button text" href="https://www.youtube.com/results?search_query=coreografia+dan%C3%A7a+completa" target="_blank" rel="noopener">Buscar no YouTube</a></div>
+          <p id="addSongStatus" class="form-status" role="status"></p>
+        </form>
+      </div>
+    </section>
+
+    <video id="analysisVideo" class="analysis-video-hidden" muted playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
+    <div id="gameView" hidden>
+
+    <section id="scoreStats" class="stats" aria-label="Placar da sessão">
+      <div class="metric"><span>PONTUAÇÃO</span><strong id="points">0</strong></div>
+      <div class="metric"><span>PRECISÃO MÉDIA</span><strong id="accuracy">–</strong><div class="mini-track"><i id="accuracyBar"></i></div></div>
+      <div class="metric"><span>COMBO</span><strong id="combo">0<span class="mult">×</span></strong></div>
+      <div class="metric feedback"><span>SEU MOVIMENTO</span><strong id="grade">Pronto?</strong><small id="gradeDetail">Inicie quando estiver preparado</small></div>
+    </section>
+
+    <section id="duetStats" class="duet-stats" aria-label="Placar dos jogadores" hidden>
+      <article class="duet-card player-one"><div class="duet-name"><i></i> Jogador 1</div><div class="duet-values"><div><span>Pontos</span><strong id="duetPoints1">0</strong></div><div><span>Precisão</span><strong id="duetAccuracy1">–</strong></div><div><span>Combo</span><strong id="duetCombo1">0×</strong></div><div class="duet-feedback"><span id="duetGrade1">Pronto?</span><small id="duetDetail1">Aguardando início</small></div></div></article>
+      <article class="duet-card player-two"><div class="duet-name"><i></i> Jogador 2</div><div class="duet-values"><div><span>Pontos</span><strong id="duetPoints2">0</strong></div><div><span>Precisão</span><strong id="duetAccuracy2">–</strong></div><div><span>Combo</span><strong id="duetCombo2">0×</strong></div><div class="duet-feedback"><span id="duetGrade2">Pronto?</span><small id="duetDetail2">Aguardando início</small></div></div></article>
+      <article id="duetCard3" class="duet-card player-three" hidden><div class="duet-name"><i></i> Jogador 3</div><div class="duet-values"><div><span>Pontos</span><strong id="duetPoints3">0</strong></div><div><span>Precisão</span><strong id="duetAccuracy3">-</strong></div><div><span>Combo</span><strong id="duetCombo3">0×</strong></div><div class="duet-feedback"><span id="duetGrade3">Pronto?</span><small id="duetDetail3">Aguardando início</small></div></div></article>
+      <article id="duetCard4" class="duet-card player-four" hidden><div class="duet-name"><i></i> Jogador 4</div><div class="duet-values"><div><span>Pontos</span><strong id="duetPoints4">0</strong></div><div><span>Precisão</span><strong id="duetAccuracy4">-</strong></div><div><span>Combo</span><strong id="duetCombo4">0×</strong></div><div class="duet-feedback"><span id="duetGrade4">Pronto?</span><small id="duetDetail4">Aguardando início</small></div></div></article>
+    </section>
+
+    <section class="game" aria-label="Tela de dança">
+      <div class="game-header"><div class="source"><span class="dot"></span><strong>Referência</strong><span id="sourceName" class="source-name">Demonstração</span></div><span class="tag" id="referenceState">DEMO</span></div>
+      <div id="practiceMessage" class="practice-message" hidden><strong>Prática livre</strong><span>O YouTube não disponibiliza os quadros para pontuação automática.</span></div>
+      <div class="stage" id="refStage">
+        <div id="youtubeLayer" class="youtube-layer" hidden></div>
+        <video id="referenceVideo" playsinline preload="metadata" hidden></video>
+        <canvas id="referenceCanvas" width="1280" height="720" aria-label="Coreografia de referência"></canvas>
+        <div class="stage-label" id="moveLabel">Braços para cima</div>
+
+        <video id="webcam" class="webcam-source" muted playsinline aria-hidden="true" tabindex="-1"></video>
+        <div id="cameraGrid" class="camera-grid" data-players="1" aria-label="Câmera compartilhada por jogador">
+          <aside id="cameraWindow" class="player-window camera-player-1" aria-label="Esqueleto do jogador 1">
+            <div class="player-header"><span><i class="dot"></i><span id="cameraTitle">Jogador 1</span></span><span id="cameraState">OFF</span></div>
+            <div id="cameraStage" class="player-stage">
+              <canvas id="cameraCanvas" width="240" height="240" aria-label="Esqueleto do jogador 1"></canvas>
+              <div class="camera-placeholder" id="cameraPlaceholder"><button id="cameraButton" class="button primary compact">Ativar câmera</button></div>
+            </div>
+            <div class="player-footer" id="trackingLabel">Câmera desligada</div>
+          </aside>
+          <aside id="cameraWindow2" class="player-window camera-player-2" aria-label="Esqueleto do jogador 2" hidden>
+            <div class="player-header"><span><i class="dot"></i><span id="cameraTitle2">Jogador 2</span></span><span id="cameraState2">OFF</span></div>
+            <div id="cameraStage2" class="player-stage">
+              <canvas id="cameraCanvas2" width="240" height="240" aria-label="Esqueleto do jogador 2"></canvas>
+              <div class="camera-placeholder" id="cameraPlaceholder2"><span>Câmera desligada</span></div>
+            </div>
+            <div class="player-footer" id="trackingLabel2">Câmera desligada</div>
+          </aside>
+          <aside id="cameraWindow3" class="player-window camera-player-3" aria-label="Esqueleto do jogador 3" hidden>
+            <div class="player-header"><span><i class="dot"></i><span id="cameraTitle3">Jogador 3</span></span><span id="cameraState3">OFF</span></div>
+            <div id="cameraStage3" class="player-stage">
+              <canvas id="cameraCanvas3" width="240" height="240" aria-label="Esqueleto do jogador 3"></canvas>
+              <div class="camera-placeholder" id="cameraPlaceholder3"><span>Câmera desligada</span></div>
+            </div>
+            <div class="player-footer" id="trackingLabel3">Câmera desligada</div>
+          </aside>
+          <aside id="cameraWindow4" class="player-window camera-player-4" aria-label="Esqueleto do jogador 4" hidden>
+            <div class="player-header"><span><i class="dot"></i><span id="cameraTitle4">Jogador 4</span></span><span id="cameraState4">OFF</span></div>
+            <div id="cameraStage4" class="player-stage">
+              <canvas id="cameraCanvas4" width="240" height="240" aria-label="Esqueleto do jogador 4"></canvas>
+              <div class="camera-placeholder" id="cameraPlaceholder4"><span>Câmera desligada</span></div>
+            </div>
+            <div class="player-footer" id="trackingLabel4">Câmera desligada</div>
+          </aside>
+        </div>
+      </div>
+      <div id="transport" class="transport">
+        <div class="play-controls"><button class="button primary play" id="play">▶ Iniciar</button><button class="button secondary" id="reset">Reiniciar</button></div>
+        <div class="timeline"><div class="time-row"><span id="currentTime">0:00</span><span id="duration">0:24</span></div><progress id="progress" max="24" value="0"></progress></div>
+      </div>
+    </section>
+
+    <section class="tools" aria-label="Configurações da dança">
+      <div class="tool-group">
+        <label class="button secondary upload">Importar vídeo<input type="file" id="file" accept="video/*"></label>
+        <button id="demo" class="button text">Usar demo</button>
+        <button id="export" class="button text" disabled title="Exporta os pontos detectados durante a reprodução">Exportar pose</button>
+      </div>
+      <div class="tool-group">
+        <a id="openYouTube" class="button secondary" target="_blank" rel="noopener" hidden>Abrir no YouTube</a>
+        <button id="camToggle" class="button secondary">Ativar câmera</button>
+        <button id="cameraSize" class="button secondary" aria-pressed="false">Ampliar janelas</button>
+        <label class="players-select">Jogadores <select id="playerCount" aria-label="Número de jogadores"><option value="1">1 jogador</option><option value="2">2 jogadores</option><option value="3">3 jogadores</option><option value="4">4 jogadores</option></select></label>
+        <label id="mirrorSwitch" class="switch"><input type="checkbox" id="mirror" checked> Espelhar coreografia</label>
+        <label id="skeletonSwitch" class="switch"><input type="checkbox" id="referenceSkeleton"> Referência em esqueleto</label>
+      </div>
+    </section>
+    <div class="notice" id="notice" role="status">Importe uma coreografia ou use a demonstração. Ative a câmera para pontuar; apenas o esqueleto será exibido.</div>
+    </div>
+  </main>
+  <script type="module">
+const Choreo=(()=>{
+const ANALYSIS_FORMAT='camili-pose-v1';
+const ANALYSIS_FPS=8;
+const MAX_DANCERS=4;
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const round=n=>Math.round(n*10000)/10000;
+const good=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.visibility??1)>=.5&&p.x>=-.05&&p.x<=1.05&&p.y>=-.05&&p.y<=1.05;
+const armPairs=[[11,13],[13,15],[12,14],[14,16]],legPairs=[[23,25],[25,27],[24,26],[26,28]];
+function bodyCenter(pose,mirror=false){
+  if(!Array.isArray(pose))return null;
+  const points=[11,12,23,24].map(i=>pose[i]).filter(good);if(points.length<2)return null;
+  const x=points.reduce((sum,p)=>sum+p.x,0)/points.length;
+  return {x:mirror?1-x:x,y:points.reduce((sum,p)=>sum+p.y,0)/points.length};
+}
+function usablePose(pose){
+  if(!bodyCenter(pose))return false;
+  return armPairs.filter(([a,b])=>good(pose[a])&&good(pose[b])).length>=2&&legPairs.filter(([a,b])=>good(pose[a])&&good(pose[b])).length>=2;
+}
+// Associate pose candidates by torso center. The ordering of MediaPipe's result is not treated as an identity.
+function associatePoses(poses,previous,capacity,{mirror=false,aspect=1,requireComplete=false}={}){
+  const candidates=(poses||[]).filter(p=>!requireComplete||usablePose(p)).map(pose=>({pose,center:bodyCenter(pose,mirror)})).filter(v=>v.center).slice(0,capacity).sort((a,b)=>a.center.x-b.center.x);
+  const output=Array(capacity).fill(null);if(!candidates.length)return {poses:output,centers:previous.slice(0,capacity)};
+  const prior=Array.from({length:capacity},(_,i)=>previous[i]||null);
+  if(!prior.some(Boolean)){candidates.forEach((c,i)=>{const slot=candidates.length===capacity?i:capacity===1?0:Math.min(capacity-1,Math.max(i,Math.round(c.center.x*(capacity-1))));let j=slot;while(j<capacity&&output[j])j++;if(j===capacity)j=output.indexOf(null);output[j]=c;});}
+  else {
+    let best=null,bestCost=Infinity;
+    const visit=(i,used,slots,cost)=>{if(i===candidates.length){if(cost<bestCost){bestCost=cost;best=slots.slice();}return;}
+      const c=candidates[i];for(let j=0;j<capacity;j++){if(used.has(j))continue;const p=prior[j];const distance=p?Math.hypot((c.center.x-p.x)*aspect,c.center.y-p.y):.32+Math.abs(c.center.x-(j+.5)/capacity)*.16;
+        used.add(j);slots.push(j);visit(i+1,used,slots,cost+distance);slots.pop();used.delete(j);}};
+    visit(0,new Set(),[],0);candidates.forEach((c,i)=>{output[best[i]]=c;});
+  }
+  return {poses:output.map(o=>o?.pose||null),centers:output.map((o,i)=>o?.center||prior[i])};
+}
+
+// Live camera only: reject out-of-frame joints and overlapping detections before
+// assigning an identity. Recorded reference analysis keeps its existing format.
+const cameraAnchors=[11,12,23,24];
+const cameraJoints=[0,7,8,11,12,13,14,15,16,23,24,25,26,27,28,29,30,31,32];
+const reliable=p=>good(p)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1&&(p.visibility??1)>=.58;
+const distance=(a,b,aspect)=>Math.hypot((a.x-b.x)*aspect,a.y-b.y);
+const median=values=>{const v=values.slice().sort((a,b)=>a-b),n=v.length;return n?n%2?v[(n-1)/2]:(v[n/2-1]+v[n/2])/2:Infinity;};
+function cameraCandidate(raw,aspect){
+  if(!Array.isArray(raw))return null;
+  const pose=Array.from({length:33},(_,i)=>reliable(raw[i])?{...raw[i]}:null);
+  const anchors=cameraAnchors.map(i=>pose[i]).filter(Boolean),joints=cameraJoints.map(i=>pose[i]).filter(Boolean);
+  if(anchors.length<3||joints.length<5)return null;
+  const center=bodyCenter(pose,true);
+  if(!center)return null;
+  const scale=Math.max(.075,...anchors.flatMap(a=>anchors.map(b=>distance(a,b,aspect))));
+  // Prioritize candidates with a well-observed torso and limbs over fragments.
+  const quality=anchors.length*2+joints.length+joints.reduce((s,p)=>s+(p.visibility??1),0)/joints.length;
+  return {pose,center,scale,quality};
+}
+function duplicateCameraCandidate(a,b,aspect){
+  const scale=Math.max(.075,Math.min(a.scale,b.scale));
+  // A cropped lower body can move the computed torso center even when both
+  // detections describe the very same face and shoulders.
+  const faces=[0,7,8].filter(i=>a.pose[i]&&b.pose[i]).map(i=>distance(a.pose[i],b.pose[i],aspect));
+  const shoulders=[11,12].filter(i=>a.pose[i]&&b.pose[i]).map(i=>distance(a.pose[i],b.pose[i],aspect));
+  if(faces.length>=2&&shoulders.length===2&&median(faces)<=Math.max(.018,scale*.13)&&Math.max(...shoulders)<=scale*.25)return true;
+  if(distance(a.center,b.center,aspect)>Math.max(.05,scale*.49))return false;
+  const same=cameraAnchors.filter(i=>a.pose[i]&&b.pose[i]).map(i=>distance(a.pose[i],b.pose[i],aspect));
+  if(same.length<3||median(same)>Math.max(.035,scale*.42))return false;
+  const shared=cameraJoints.filter(i=>a.pose[i]&&b.pose[i]).map(i=>distance(a.pose[i],b.pose[i],aspect));
+  return median(shared)<=scale*.85||median(same)<=scale*.2;
+}
+function filterCameraPoses(landmarks,aspect=1){
+  const candidates=(landmarks||[]).map(p=>cameraCandidate(p,aspect)).filter(Boolean).sort((a,b)=>b.quality-a.quality),unique=[];
+  for(const c of candidates)if(!unique.some(p=>duplicateCameraCandidate(p,c,aspect)))unique.push(c);
+  return unique.sort((a,b)=>a.center.x-b.center.x);
+}
+function smoothCameraPose(pose,previous,aspect){
+  if(!previous)return pose;
+  return pose.map((p,i)=>{
+    const old=previous[i];if(!p||!old)return p;
+    const alpha=clamp(.38+distance(p,old,aspect)*5.5,.38,1);
+    return {...p,x:old.x+(p.x-old.x)*alpha,y:old.y+(p.y-old.y)*alpha};
+  });
+}
+function fullCameraBody(pose){
+  if(!pose)return false;
+  // Score only when the torso, lower limbs and at least both arms are in view.
+  return [11,12,23,24,25,26,27,28].every(i=>reliable(pose[i]))&&
+    ([13,15].some(i=>reliable(pose[i])))&&([14,16].some(i=>reliable(pose[i])));
+}
+function trackCameraPoses(landmarks,previous=[],capacity=1,{aspect=1,now=0}={}){
+  capacity=clamp(Math.floor(capacity)||1,1,MAX_DANCERS);
+  const candidates=filterCameraPoses(landmarks,aspect).slice(0,capacity);
+  const prior=Array.from({length:capacity},(_,i)=>{
+    const p=previous[i];return p&&now-p.seen<=900?p:null;
+  });
+  const assigned=Array(capacity).fill(null);
+  const occupied=prior.map((p,i)=>p?i:-1).filter(i=>i>=0);
+  if(!occupied.length)candidates.forEach((c,i)=>{assigned[i]=c;});
+  else if(candidates.length===1&&occupied.length===1)assigned[occupied[0]]=candidates[0];
+  else{
+    let best=[],bestCost=Infinity;
+    const visit=(i,used,slots,cost)=>{
+      if(i===candidates.length){if(cost<bestCost){bestCost=cost;best=slots.slice();}return;}
+      const c=candidates[i];
+      for(let j=0;j<capacity;j++){
+        if(used.has(j))continue;
+        const p=prior[j],costHere=p?Math.min(3,distance(c.center,p.center,aspect)/Math.max(.16,p.scale,c.scale))+(p.confirmed?0:.12):.95+j*.035;
+        used.add(j);slots.push(j);visit(i+1,used,slots,cost+costHere);slots.pop();used.delete(j);
+      }
+    };
+    visit(0,new Set(),[],0);candidates.forEach((c,i)=>{assigned[best[i]]=c;});
+  }
+  const poses=Array(capacity).fill(null),visualPoses=Array(capacity).fill(null);
+  const tracks=assigned.map((c,i)=>{
+    const old=prior[i];
+    if(!c)return old?{...old,present:false,streak:0,visual:null}:null;
+    const consecutive=old?.present&&now-old.seen<450;
+    const streak=consecutive?old.streak+1:1;
+    // The first/solo player is immediate; extra identities must persist for two frames.
+    const confirmed=!!old?.confirmed||i===0||streak>=2;
+    const visual=smoothCameraPose(c.pose,consecutive?old.visual:null,aspect);
+    if(confirmed){poses[i]=c.pose;visualPoses[i]=visual;}
+    return {...c,seen:now,present:true,streak,confirmed,visual};
+  });
+  return {poses,visualPoses,tracks};
+}
+function compactPose(pose){
+  if(!pose||!usablePose(pose))return null;
+  return Array.from({length:33},(_,i)=>{const p=pose[i];return good(p)?[round(p.x),round(p.y),round(clamp(p.visibility??1,0,1))]:null;});
+}
+function unpackPose(pose){return pose?pose.map(p=>p?{x:p[0],y:p[1],visibility:p[2]}:null):null;}
+function summarizeFrames(frames){
+  const count=frames.length,trackCounts=Array(MAX_DANCERS).fill(0),positions=Array(MAX_DANCERS).fill(0),hist=Array(MAX_DANCERS+1).fill(0);let valid=0;
+  for(const f of frames){let n=0;for(let i=0;i<MAX_DANCERS;i++){const p=f.poses?.[i];if(!p)continue;n++;trackCounts[i]++;const center=bodyCenter(unpackPose(p));positions[i]+=center?.x??.5;}hist[n]++;if(n)valid++;}
+  const coverage=count?valid/count:0;
+  // Brief background figures do not count as a sustained coach; require multiple valid samples.
+  const minimum=Math.max(3,Math.ceil(valid*.22));let sustained=0,maxSimultaneous=0;
+  for(let n=1;n<=MAX_DANCERS;n++){const simultaneous=hist.slice(n).reduce((a,b)=>a+b,0);if(simultaneous>0)maxSimultaneous=n;if(simultaneous>=minimum)sustained=n;}
+  const tracks=trackCounts.map((samples,id)=>({id,samples,coverage:count?samples/count:0,meanX:samples?positions[id]/samples:.5})).filter(t=>t.samples>=minimum).sort((a,b)=>b.samples-a.samples).slice(0,sustained).sort((a,b)=>a.meanX-b.meanX);
+  return {frames:count,validFrames:valid,coverage:round(coverage),coaches:tracks.length,maxSimultaneous,tracks,quality:coverage>=.7&&tracks.length?'boa':coverage>=.35&&tracks.length?'parcial':'insuficiente'};
+}
+function sampleReference(data,time,slot=0){
+  const frames=data?.frames;if(!frames?.length||!Number.isFinite(time))return null;
+  const tracks=data.summary?.tracks||[];if(!tracks.length)return null;
+  const coach=tracks[slot%tracks.length].id;
+  // Find the bracketing samples, then interpolate only adjacent valid poses. Never invent poses across detection gaps.
+  let lo=0,hi=frames.length-1;while(lo<hi){const m=Math.ceil((lo+hi)/2);if(frames[m].t<=time)lo=m;else hi=m-1;}
+  const a=frames[lo],b=frames[Math.min(lo+1,frames.length-1)],left=a.poses?.[coach],right=b.poses?.[coach],gap=b.t-a.t;
+  const tolerance=(1/(data.fps||ANALYSIS_FPS))*.65;
+  if(Math.abs(time-a.t)<=.0001)return unpackPose(left);
+  if(a===b)return Math.abs(time-a.t)<=tolerance?unpackPose(left):null;
+  if(!left||!right||gap>2/(data.fps||ANALYSIS_FPS)){
+    const near=time-a.t<=b.t-time?a:b;return Math.abs(time-near.t)<=tolerance?unpackPose(near.poses?.[coach]):null;
+  }
+  const f=clamp((time-a.t)/gap,0,1);return left.map((p,i)=>{const q=right[i];return p&&q?{x:p[0]+(q[0]-p[0])*f,y:p[1]+(q[1]-p[1])*f,visibility:Math.min(p[2],q[2])}:null;});
+}
+
+// Sequential jobs keep a single decoder/model active. Progress counts finished
+// attempts, while success and errors remain independent.
+async function runAnalysisQueue(items,{signal,analyze,onStart=()=>{},onProgress=()=>{},onSuccess=()=>{},onFailure=()=>{}}){
+  let succeeded=0,failed=0,finished=0;
+  for(const item of items){
+    if(signal.aborted)break;
+    onStart(item,finished,items.length);
+    try{
+      const value=await analyze(item,(fraction)=>onProgress(item,Math.max(0,Math.min(1,Number(fraction)||0)),finished,items.length),signal);
+      if(signal.aborted)break;
+      succeeded++;onSuccess(item,value);
+    }catch(error){
+      if(signal.aborted)break;
+      failed++;onFailure(item,error);
+    }
+    finished++;
+    onProgress(item,0,finished,items.length);
+  }
+  return {succeeded,failed,finished,total:items.length,cancelled:signal.aborted};
+}
+
+return {ANALYSIS_FORMAT,ANALYSIS_FPS,MAX_DANCERS,bodyCenter,usablePose,associatePoses,compactPose,unpackPose,summarizeFrames,sampleReference,runAnalysisQueue,filterCameraPoses,trackCameraPoses,fullCameraBody};
+})();
+const $ = id => document.getElementById(id);
+let activeAnalysis=null;
+const ref = $('referenceVideo'), cam = $('webcam'), refCanvas = $('referenceCanvas');
+const playerPanels=Array.from({length:4},(_,i)=>{
+  const suffix=i===0?'':String(i+1);
+  return {window:$('cameraWindow'+suffix),stage:$('cameraStage'+suffix),canvas:$('cameraCanvas'+suffix),state:$('cameraState'+suffix),label:$('trackingLabel'+suffix),placeholder:$('cameraPlaceholder'+suffix),title:$('cameraTitle'+suffix)};
+});
+const camCanvas=playerPanels[0].canvas;
+const DEMO_LENGTH = 24;
+const bones = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32],[0,11],[0,12]];
+const limbs = [[11,13,1.3],[13,15,1.5],[12,14,1.3],[14,16,1.5],[23,25,1],[25,27,1],[24,26,1],[26,28,1],[23,11,.75],[24,12,.75]];
+const angles = [[11,13,15],[12,14,16],[23,25,27],[24,26,28],[13,11,23],[14,12,24],[11,23,25],[12,24,26]];
+const pairs = [[1,4],[2,5],[3,6],[7,8],[9,10],[11,12],[13,14],[15,16],[17,18],[19,20],[21,22],[23,24],[25,26],[27,28],[29,30],[31,32]];
+const opposite = new Map(pairs.flatMap(([a,b])=>[[a,b],[b,a]]));
+let mode='demo', stream=null, busy=false, fileURL=null, loadedName='Demonstração';
+let modelPromise=null, visionLib=null, visionFiles=null, playerModel=null, referenceModel=null;
+let playing=false, demoTime=0, lastTick=0, lastInference=0, lastRefTime=-1, lastCamTime=-1;
+const PLAYER_COLORS=['#ff85bd','#b8a6ff','#8ee9cb','#ffd08a'];
+let playerCount=1,playerModelCount=0,playerPoses=Array(4).fill(null),playerVisualPoses=Array(4).fill(null),playerTracks=Array(4).fill(null),referencePose=null,captured=[],lastEvaluation=-1;
+let cameraExpanded=false,cameraFrameState=Array(4).fill(null),lastCameraFrameAt=-Infinity;
+const freshScore=()=>({samples:0,total:0,points:0,combo:0,lastBeat:-1,grade:'Pronto?',detail:'Inicie quando estiver preparado'});
+let playerScores=Array.from({length:4},freshScore);
+let cameraAspect=4/3, referenceAspect=4/3, inferenceError=false;
+const referenceSkeleton = $('referenceSkeleton');
+function updateReferenceView(){ $('refStage').classList.toggle('skeleton-reference', mode==='video' && referenceSkeleton.checked); }
+referenceSkeleton.addEventListener('change',updateReferenceView);
+
+function notice(message,error=false){ $('notice').textContent=message; $('notice').classList.toggle('error',error); }
+const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+const fmt=t=>Number.isFinite(t)?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
+const current=()=>mode==='demo'?demoTime:mode==='video'?(ref.currentTime||0):0;
+const length=()=>mode==='demo'?DEMO_LENGTH:mode==='video'&&Number.isFinite(ref.duration)?ref.duration:0;
+function updateTime(){ const end=length(); $('currentTime').textContent=fmt(current()); $('duration').textContent=fmt(end); $('progress').max=end||1; $('progress').value=current(); }
+function refreshPlay(){ $('play').innerHTML=playing?'<span>Ⅱ</span> Pausar':'<span>▶</span> Iniciar';$('playerCount').disabled=playing; }
+function renderScore(slot){
+  const s=playerScores[slot],avg=s.samples?Math.round(100*s.total/s.samples):null,number=s.points.toLocaleString('pt-BR'),n=slot+1;
+  if(slot===0){$('points').textContent=number;$('accuracy').textContent=avg===null?'–':avg+'%';$('accuracyBar').style.width=(avg??0)+'%';$('combo').innerHTML=s.combo+'<span class="mult">×</span>';$('grade').textContent=s.grade;$('gradeDetail').textContent=s.detail;}
+  $('duetPoints'+n).textContent=number;$('duetAccuracy'+n).textContent=avg===null?'–':avg+'%';$('duetCombo'+n).textContent=s.combo+'×';$('duetGrade'+n).textContent=s.grade;$('duetDetail'+n).textContent=s.detail;
+}
+function resetScore(){playerScores=Array.from({length:4},freshScore);lastEvaluation=-1;captured=[];$('export').disabled=!activeAnalysis;for(let i=0;i<4;i++)renderScore(i);}
+function setPlaying(state){ playing=state; if(!state && mode==='video') ref.pause(); refreshPlay(); }
+function reset(){setPlaying(false);demoTime=0;if(mode==='video'&&Number.isFinite(ref.duration)) ref.currentTime=0;lastRefTime=-1;referencePose=null;resetScore();updateTime();notice('Sessão reiniciada.');}
+
+// On-device inference: only the runtime, WASM and model are downloaded.
+async function loadRuntime(){
+  if(visionLib&&visionFiles)return;
+  const base='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.21';
+  visionLib=await import(base+'/vision_bundle.mjs');
+  visionFiles=await visionLib.FilesetResolver.forVisionTasks(base+'/wasm');
+}
+async function makeDetector(numPoses=1,live=false){
+  const options={baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/latest/pose_landmarker_lite.task'},runningMode:'VIDEO',numPoses,minPoseDetectionConfidence:live ? .62 : .5,minPosePresenceConfidence:live ? .62 : .5,minTrackingConfidence:live ? .6 : .5};
+  try{return await visionLib.PoseLandmarker.createFromOptions(visionFiles,{...options,baseOptions:{...options.baseOptions,delegate:'GPU'}});}
+  catch{return await visionLib.PoseLandmarker.createFromOptions(visionFiles,{...options,baseOptions:{...options.baseOptions,delegate:'CPU'}});}
+}
+async function ensureModels(){
+  if(playerModel && playerModelCount===playerCount) return true;
+  if(modelPromise){const ok=await modelPromise;return ok?ensureModels():false;}
+  $('engineStatus').textContent='Carregando IA…';
+  modelPromise=(async()=>{
+    try{await loadRuntime();const count=playerCount;
+      if(!playerModel||playerModelCount!==count){const next=await makeDetector(count,true);playerModel?.close?.();playerModel=next;playerModelCount=count;lastCamTime=-1;}
+      $('engineStatus').textContent='IA pronta';inferenceError=false;return true;}
+    catch(e){console.error(e); $('engineStatus').textContent='Falha ao carregar IA';notice('Não foi possível carregar o MediaPipe. Verifique a internet e tente novamente ao iniciar.',true);return false;}
+    finally {modelPromise=null;}
+  })();
+  return modelPromise;
+}
+async function toggleCamera(){
+  if(busy)return;
+  if(stream){stopCamera();return;}
+  busy=true;$('cameraButton').disabled=true;$('camToggle').disabled=true;updateCameraPanels('connecting');
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw Error('Abra pelo endereço localhost em um navegador compatível.');
+    stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},aspectRatio:{ideal:16/9},resizeMode:{ideal:'none'},facingMode:'user'},audio:false});
+    if($('gameView').hidden){stream.getTracks().forEach(t=>t.stop());stream=null;return;}
+    cam.srcObject=stream;await cam.play();
+    updateCameraPanels('loading');$('camToggle').textContent='Desligar câmera';
+    const ok=await ensureModels();
+    if(ok)notice(playerCount>1?'Posicionem-se lado a lado, com braços e pés inteiros no quadro.':mode==='youtube'?'Câmera pronta. Dê play no próprio vídeo.':'Câmera pronta. Posicione seu corpo inteiro no quadro e pressione Iniciar.');
+    else updateCameraPanels('error');
+  }catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;cam.srcObject=null;resetPlayerTracking();updateCameraPanels('off');notice('Não foi possível ativar a câmera. Confira a permissão e se outro programa está usando a webcam. '+e.message,true);}
+  finally{busy=false;$('cameraButton').disabled=false;$('camToggle').disabled=false;}
+}
+$('cameraButton').onclick=toggleCamera;$('camToggle').onclick=toggleCamera;
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)await importLocalFile(f);};
+ref.addEventListener('loadedmetadata',()=>{referenceAspect=ref.videoWidth/ref.videoHeight||4/3;updateTime();});
+ref.addEventListener('error',()=>{if(mode==='video')notice('Não foi possível abrir o vídeo. Experimente um MP4 compatível com o navegador.',true);});
+ref.addEventListener('ended',()=>finish());
+$('demo').onclick=openDemo;
+$('reset').onclick=reset;
+$('play').onclick=async()=>{
+  if(playing){setPlaying(false);return;}
+  if(current()>=length()-.05 && length()>0)reset();
+  if(mode==='video'&&(!length()||ref.readyState<2)){notice('Aguarde o carregamento do vídeo.',true);return;}
+  if(stream){
+    $('play').disabled=true;const ok=await ensureModels();$('play').disabled=false;if(!ok)return;
+  }
+  if(mode==='video'){try{await ref.play();}catch(e){notice('Não foi possível reproduzir o vídeo: '+e.message,true);return;}}
+  playing=true;lastTick=performance.now();refreshPlay();notice(stream?'Dançando! Repita os movimentos de referência.':'Prévia sem câmera: ative a webcam para receber pontuação.');
+};
+function finish(){setPlaying(false);let any=false;for(let i=0;i<playerCount;i++){const s=playerScores[i];any=any||s.samples>0;s.grade=s.samples?'Concluído!':'Fim';s.detail=s.samples?'Precisão final: '+Math.round(s.total/s.samples*100)+'%':'Sem amostras de comparação';renderScore(i);}notice(any?'Sessão finalizada. Reinicie para tentar novamente.':'Sessão finalizada sem pontuação. Ative a câmera para jogar.');}
+$('export').onclick=()=>{
+  if(!activeAnalysis&&!captured.length)return;
+  const data=activeAnalysis||{format:'move-lab-pose-v1',source:loadedName,aspect:referenceAspect,frames:captured};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='coreografia-pose.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+
+// Animated, original practice routine. These are reference landmarks, not fake camera results.
+const routine=[
+  {label:'Braços para cima',arms:[[.60,.32],[.61,.13],[.40,.32],[.39,.13]],legs:[[.58,.68],[.61,.86],[.42,.68],[.39,.86]]},
+  {label:'Braços abertos',arms:[[.70,.42],[.82,.42],[.30,.42],[.18,.42]],legs:[[.62,.70],[.70,.86],[.38,.70],[.30,.86]]},
+  {label:'Um braço para cima',arms:[[.66,.29],[.71,.12],[.36,.51],[.40,.57]],legs:[[.57,.70],[.57,.86],[.43,.67],[.33,.83]]},
+  {label:'Troque de lado',arms:[[.64,.51],[.60,.57],[.34,.29],[.29,.12]],legs:[[.57,.67],[.67,.83],[.43,.70],[.43,.86]]},
+  {label:'Flexione os joelhos',arms:[[.66,.38],[.55,.25],[.34,.38],[.45,.25]],legs:[[.68,.68],[.61,.86],[.32,.68],[.39,.86]],dip:.06},
+  {label:'Abra e estique',arms:[[.71,.33],[.81,.20],[.29,.33],[.19,.20]],legs:[[.60,.70],[.65,.86],[.40,.70],[.35,.86]]}
+];
+function demoPose(t){
+  let idx=Math.floor(t/2)%routine.length, next=(idx+1)%routine.length;
+  let a=routine[idx],b=routine[next],f=clamp((t%2-1.35)/.65,0,1);f=f*f*(3-2*f);
+  const mix=(x,y)=>x+(y-x)*f, dip=mix(a.dip||0,b.dip||0);
+  const p=Array.from({length:33},()=>({x:.5,y:.5,z:0,visibility:0}));
+  function put(i,x,y){p[i]={x,y,z:0,visibility:1};}
+  put(0,.5,.24+dip);put(11,.59,.39+dip);put(12,.41,.39+dip);put(23,.56,.58+dip);put(24,.44,.58+dip);
+  [13,15,14,16].forEach((id,i)=>put(id,mix(a.arms[i][0],b.arms[i][0]),mix(a.arms[i][1],b.arms[i][1])+dip));
+  [25,27,26,28].forEach((id,i)=>put(id,mix(a.legs[i][0],b.legs[i][0]),mix(a.legs[i][1],b.legs[i][1])));
+  put(31,p[27].x+.025,p[27].y+.035);put(32,p[28].x-.025,p[28].y+.035);
+  $('moveLabel').textContent=(f>.5?b:a).label;
+  return p;
+}
+function fit(canvas,aspect){
+  let w=canvas.width,h=canvas.height;
+  if(w/h>aspect)w=h*aspect;else h=w/aspect;
+  return {w,h,x:(canvas.width-w)/2,y:(canvas.height-h)/2};
+}
+function visible(p){return p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.visibility??1)>=.5;}
+function draw(canvas,pose,aspect,color,mirror=false,demo=false,black=false,erase=true){
+  const c=canvas.getContext('2d');
+  if(erase)c.clearRect(0,0,canvas.width,canvas.height);
+  // Always paint the player view pure black; the webcam image is only used by the model.
+  if(black&&erase){c.fillStyle='#000';c.fillRect(0,0,canvas.width,canvas.height);}
+  if(!pose)return;
+  const b=fit(canvas,aspect),xy=p=>[b.x+(mirror?1-p.x:p.x)*b.w,b.y+p.y*b.h];
+  const player=canvas===camCanvas;
+  c.save();c.strokeStyle=color;c.fillStyle=color;c.lineWidth=demo?11:player?8:7;c.lineCap='round';c.lineJoin='round';c.shadowColor=color;c.shadowBlur=demo?15:player?5:7;
+  for(const [i,j] of bones){
+    if(i===0||j===0)continue;
+    if(!visible(pose[i])||!visible(pose[j]))continue;
+    const [x,y]=xy(pose[i]),[u,v]=xy(pose[j]);c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();
+  }
+  if(visible(pose[0])){
+    const [nx,ny]=xy(pose[0]);
+    let hx=nx,hy=ny,r=demo?33:player?15:20;
+    if(!demo&&visible(pose[7])&&visible(pose[8])){
+      const [ex,ey]=xy(pose[7]),[fx,fy]=xy(pose[8]);
+      hx=(ex+fx)/2;hy=(ey+fy)/2;r=Math.max(8,Math.hypot(ex-fx,ey-fy)*.66);
+    }
+    if(visible(pose[11])&&visible(pose[12])){
+      const [sx,sy]=xy(pose[11]),[tx,ty]=xy(pose[12]);
+      c.beginPath();c.moveTo(hx,hy+r);c.lineTo((sx+tx)/2,(sy+ty)/2);c.stroke();
+    }
+    c.beginPath();c.arc(hx,hy,r,0,Math.PI*2);c.stroke();
+  }
+  for(const i of [11,12,13,14,15,16,23,24,25,26,27,28,31,32]){
+    if(!visible(pose[i]))continue;
+    const [x,y]=xy(pose[i]);c.beginPath();c.arc(x,y,demo?8:player?5.5:6,0,2*Math.PI);c.fill();
+  }
+  c.restore();
+}
+// Display coordinates are mirrored, but the original landmarks remain intact for scoring.
+const cameraJointIds=[0,7,8,11,12,13,14,15,16,23,24,25,26,27,28,29,30,31,32];
+const inFrame=p=>visible(p)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1;
+function updateCameraPanels(status=stream?'active':'off'){
+  playerPanels.forEach((panel,i)=>{
+    const pose=playerPoses[i],active=status==='active';
+    panel.state.textContent=status==='off'?'OFF':status==='error'?'ERRO':status==='connecting'?'...':'ATIVA';
+    panel.placeholder.hidden=status!=='off';
+    panel.label.textContent=status==='off'?'Câmera desligada':status==='connecting'?'Conectando...':status==='loading'?'Carregando IA...':status==='error'?'IA indisponível':!pose?'Aguardando corpo':Choreo.fullCameraBody(pose)?'Corpo detectado':'Afaste-se';
+    panel.window.classList.toggle('has-pose',active&&!!pose);
+  });
+}
+function assignPlayerPoses(landmarks,now){
+  const next=Choreo.trackCameraPoses(landmarks,playerTracks,playerCount,{aspect:cameraAspect,now});
+  playerPoses=next.poses;playerVisualPoses=next.visualPoses;playerTracks=next.tracks;
+  lastCameraFrameAt=now;updateCameraPanels('active');
+}
+function resetPlayerTracking(){
+  playerPoses=Array(4).fill(null);playerVisualPoses=Array(4).fill(null);playerTracks=Array(4).fill(null);cameraFrameState=Array(4).fill(null);
+  lastCamTime=-1;lastCameraFrameAt=-Infinity;
+}
+function clearStaleCamera(now){
+  if(!stream||now-lastCameraFrameAt<550)return;
+  if(playerPoses.some(Boolean)||playerVisualPoses.some(Boolean)){
+    playerPoses=Array(4).fill(null);playerVisualPoses=Array(4).fill(null);cameraFrameState=Array(4).fill(null);updateCameraPanels('active');
+  }
+}
+function playerFrame(poses,w,h,aspect,previous=null){
+  const joints=poses.filter(Boolean).flatMap(p=>cameraJointIds.map(i=>p[i]).filter(inFrame));if(!joints.length)return null;
+  const xs=joints.map(p=>(1-p.x)*aspect),ys=joints.map(p=>p.y);
+  let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const bodyHeight=Math.max(.35,y1-y0);y0-=.085*bodyHeight;y1+=.045*bodyHeight;
+  const targetX=(x0+x1)/2,targetY=(y0+y1)/2,spanX=Math.max(.3,x1-x0),spanY=Math.max(.43,y1-y0);
+  const margin=Math.max(5,Math.min(w,h)*.09),targetScale=Math.max(1,Math.min((w-2*margin)/spanX,(h-2*margin)/spanY));
+  const stable=previous&&previous.w===w&&previous.h===h&&Math.abs(previous.aspect-aspect)<.01;
+  // Zoom out immediately to protect all joints, but zoom back in gradually to reduce jitter.
+  const scale=stable?Math.min(targetScale,previous.scale*1.024):targetScale;
+  const hw=(w/2-margin)/scale,hh=(h/2-margin)/scale;
+  let cx=stable?previous.cx+(targetX-previous.cx)*.16:targetX,cy=stable?previous.cy+(targetY-previous.cy)*.16:targetY;
+  cx=x1-hw<=x0+hw?clamp(cx,x1-hw,x0+hw):targetX;cy=y1-hh<=y0+hh?clamp(cy,y1-hh,y0+hh):targetY;
+  return {scale,cx,cy,w,h,aspect,xy:p=>[w/2+((1-p.x)*aspect-cx)*scale,h/2+(p.y-cy)*scale]};
+}
+function drawPlayerCamera(){
+  const pixelRatio=Math.min(2,Math.max(1,window.devicePixelRatio||1));
+  for(let n=0;n<playerCount;n++){
+    const {stage,canvas}=playerPanels[n],w=stage.clientWidth||canvas.clientWidth||120,h=stage.clientHeight||canvas.clientHeight||120;
+    const bw=Math.max(1,Math.round(w*pixelRatio)),bh=Math.max(1,Math.round(h*pixelRatio));
+    if(canvas.width!==bw||canvas.height!==bh){canvas.width=bw;canvas.height=bh;}
+    const c=canvas.getContext('2d');c.setTransform(pixelRatio,0,0,pixelRatio,0,0);c.fillStyle='#000';c.fillRect(0,0,w,h);
+    const p=playerVisualPoses[n],frame=playerFrame(p?[p]:[],w,h,cameraAspect,cameraFrameState[n]);
+    if(!frame){cameraFrameState[n]=null;continue;}cameraFrameState[n]=frame;
+    const xy=frame.xy,col=PLAYER_COLORS[n],stroke=clamp(Math.min(w,h)*.028,1.5,3.4),joint=stroke*.65;
+    c.save();c.strokeStyle=col;c.fillStyle=col;c.lineWidth=stroke;c.lineCap='round';c.lineJoin='round';c.shadowColor=col;c.shadowBlur=stroke*.5;
+    for(const [i,j] of bones){if(i===0||j===0||!inFrame(p[i])||!inFrame(p[j]))continue;const [x,y]=xy(p[i]),[u,v]=xy(p[j]);c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();}
+    if(inFrame(p[0])){
+      let [hx,hy]=xy(p[0]),r=Math.max(3,frame.scale*.034);
+      if(inFrame(p[7])&&inFrame(p[8])){const [ex,ey]=xy(p[7]),[fx,fy]=xy(p[8]);hx=(ex+fx)/2;hy=(ey+fy)/2;r=Math.max(3,Math.hypot(ex-fx,ey-fy)*.62);}
+      r=clamp(r,3,Math.max(4,Math.min(w,h)*.095));
+      if(inFrame(p[11])&&inFrame(p[12])){const [x,y]=xy(p[11]),[u,v]=xy(p[12]);c.beginPath();c.moveTo(hx,hy+r);c.lineTo((x+u)/2,(y+v)/2);c.stroke();}
+      c.beginPath();c.arc(hx,hy,r,0,2*Math.PI);c.stroke();
+    }
+    for(const i of [11,12,13,14,15,16,23,24,25,26,27,28,31,32]){if(!inFrame(p[i]))continue;const [x,y]=xy(p[i]);c.beginPath();c.arc(x,y,joint,0,2*Math.PI);c.fill();}
+    c.restore();
+  }
+}
+function unit(a,b,aspect){const x=(b.x-a.x)*aspect,y=b.y-a.y,m=Math.hypot(x,y);return m>.005?[x/m,y/m]:null;}
+function angle(a,b,c,aspect){const u=unit(b,a,aspect),v=unit(b,c,aspect);return u&&v?Math.acos(clamp(u[0]*v[0]+u[1]*v[1],-1,1)):null;}
+function scorePose(target,player,ta,pa,mirror){
+  if(!target||!player)return null;
+  if(mirror)target=target.map((_,i)=>{const p=target[opposite.get(i)??i];return p?{...p,x:1-p.x}:null;});
+  let sum=0,weight=0,arm=0,leg=0;
+  for(const [i,j,w] of limbs){
+    if(![target[i],target[j],player[i],player[j]].every(visible))continue;
+    const a=unit(target[i],target[j],ta),b=unit(player[i],player[j],pa);if(!a||!b)continue;
+    const d=Math.acos(clamp(a[0]*b[0]+a[1]*b[1],-1,1));
+    sum+=w*Math.max(0,1-d/(Math.PI*.75));weight+=w;
+    if(i===11||i===12||i===13||i===14)arm++;if(i===23||i===24||i===25||i===26)leg++;
+  }
+  if(arm<2||leg<2)return null;
+  for(const [i,j,k] of angles){
+    if(![target[i],target[j],target[k],player[i],player[j],player[k]].every(visible))continue;
+    const a=angle(target[i],target[j],target[k],ta),b=angle(player[i],player[j],player[k],pa);if(a===null||b===null)continue;
+    sum+=.75*Math.max(0,1-Math.abs(a-b)/(Math.PI*.75));weight+=.75;
+  }
+  return weight?clamp(sum/weight,0,1):null;
+}
+function evaluate(t){
+  if(!stream)return;const beat=Math.floor(t*2);
+  for(let i=0;i<playerCount;i++){
+    const target=mode==='video'?Choreo.sampleReference(activeAnalysis,t,i):referencePose;
+    const sc=playerScores[i],result=Choreo.fullCameraBody(playerPoses[i])?scorePose(target,playerPoses[i],referenceAspect,cameraAspect,$('mirror').checked):null;
+    if(result===null){sc.grade='Sem pose';sc.detail=!target?'Referência indisponível neste trecho':'Mostre o corpo inteiro';sc.combo=0;renderScore(i);continue;}
+    sc.samples++;sc.total+=result;const percent=Math.round(result*100);
+    sc.grade=result>=.9?'Excelente!':result>=.75?'Ótimo!':result>=.6?'Bom!':result>=.4?'Regular':'Tente de novo';sc.detail=percent+'% neste movimento';
+    if(beat!==sc.lastBeat){sc.lastBeat=beat;sc.combo=result>=.75?sc.combo+1:0;sc.points+=Math.round(100*result);}
+    renderScore(i);
+  }
+}
+function infer(now){
+  if(now-lastInference<85)return;lastInference=now;
+  try{
+    if(stream&&playerModel&&!modelPromise&&playerModelCount===playerCount&&cam.readyState>=2&&cam.currentTime!==lastCamTime){
+      lastCamTime=cam.currentTime;cameraAspect=cam.videoWidth/cam.videoHeight||4/3;
+      assignPlayerPoses(playerModel.detectForVideo(cam,now).landmarks,now);
+    }
+    if(mode==='video'&&activeAnalysis&&ref.readyState>=2&&ref.currentTime!==lastRefTime){
+      lastRefTime=ref.currentTime;referenceAspect=ref.videoWidth/ref.videoHeight||4/3;
+      referencePose=Choreo.sampleReference(activeAnalysis,ref.currentTime,0);
+      $('moveLabel').textContent=referencePose?'Coreografia analisada • '+activeAnalysis.summary.coaches+' referência(s)':'Sem pose de referência neste trecho';
+    }
+  }catch(error){if(!inferenceError){inferenceError=true;console.error(error);notice('Erro na detecção corporal. Tente recarregar a página ou abrir em Chrome/Edge.',true);}}
+}
+function loop(now){
+  if($('gameView').hidden){lastTick=now;requestAnimationFrame(loop);return;}
+  if(playing&&mode==='demo'){demoTime=Math.min(DEMO_LENGTH,demoTime+Math.min((now-lastTick)/1000,.15));if(demoTime>=DEMO_LENGTH)finish();}
+  lastTick=now;
+  if(mode==='demo'){referenceAspect=4/3;referencePose=demoPose(demoTime);}
+  infer(now);clearStaleCamera(now);
+  if(mode==='demo')draw(refCanvas,referencePose,referenceAspect,'#ffd0e6',false,true,true);
+  else if(mode==='video'&&referenceSkeleton.checked){
+    const count=activeAnalysis?.summary.coaches||0;
+    if(!count)draw(refCanvas,null,referenceAspect,'#ffd0e6',false,false,true);
+    else for(let i=0;i<count;i++)draw(refCanvas,Choreo.sampleReference(activeAnalysis,current(),i),referenceAspect,PLAYER_COLORS[i],false,false,true,i===0);
+  }
+  else refCanvas.getContext('2d').clearRect(0,0,refCanvas.width,refCanvas.height);
+  drawPlayerCamera();
+  if(mode!=='youtube'&&playing&&current()-lastEvaluation>=.10){lastEvaluation=current();evaluate(current());}
+  updateTime();requestAnimationFrame(loop);
+}
+window.addEventListener('pagehide',()=>stream?.getTracks().forEach(t=>t.stop()));
+requestAnimationFrame(loop);
+
+
+const httpMode=location.protocol==='http:'||location.protocol==='https:';
+const SONG_KEY='camiliDance.youtubeSongs.v1';
+const DEFAULT_YOUTUBE=[];
+const DEMO_SONG={type:'demo',title:'Demonstração',description:'Aquecimento • 24 segundos • Com pontuação'};
+let localSongs=[],sessionSongs=[],youtubeSongs=loadYoutubeSongs(),libraryFetch=null;
+let batch=null,scanRequested=false,openingSong=false,importing=false;
+const analysisFailures=new Map();
+const songKey=s=>s.fingerprint||s.url;
+const libraryBusy=()=>!!batch||scanRequested||openingSong||importing;
+const allLocalSongs=()=>[...localSongs,...sessionSongs];
+let youtubePlayer=null,youtubeGeneration=0;
+function parseYoutubeId(input){
+  const raw=String(input||'').trim();
+  if(/^[A-Za-z0-9_-]{11}$/.test(raw))return raw;
+  try{
+    const url=new URL(raw),host=url.hostname.toLowerCase();let id=null;
+    if(!['http:','https:'].includes(url.protocol))return null;
+    if(host==='youtu.be'||host==='www.youtu.be')id=url.pathname.split('/')[1];
+    else if(['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com','www.youtube-nocookie.com'].includes(host)){
+      if(url.pathname==='/watch')id=url.searchParams.get('v');
+      else if(/^\/(shorts|embed|live)\//.test(url.pathname))id=url.pathname.split('/')[2];
+    }
+    return /^[A-Za-z0-9_-]{11}$/.test(id||'')?id:null;
+  }catch{return null;}
+}
+function loadYoutubeSongs(){
+  try{
+    const stored=localStorage.getItem(SONG_KEY);if(stored===null)return DEFAULT_YOUTUBE.map(s=>({...s}));
+    const value=JSON.parse(stored);if(!Array.isArray(value))return DEFAULT_YOUTUBE.map(s=>({...s}));
+    return value.filter(s=>parseYoutubeId(s.id)===s.id&&typeof s.title==='string'&&s.title.trim()).map(s=>({id:s.id,title:s.title.trim().slice(0,100)}));
+  }catch{return DEFAULT_YOUTUBE.map(s=>({...s}));}
+}
+function saveYoutubeSongs(){try{localStorage.setItem(SONG_KEY,JSON.stringify(youtubeSongs));return true;}catch{return false;}}
+function el(tag,cls,label){const n=document.createElement(tag);if(cls)n.className=cls;if(label!==undefined)n.textContent=label;return n;}
+function renderSongs(){
+  const grid=$('songGrid'),query=$('songSearch').value.trim().toLocaleLowerCase('pt-BR');grid.replaceChildren();
+  const songs=[...allLocalSongs().map(s=>({...s,type:'local',description:s.analysis?(s.analysis.coaches?s.analysis.coaches+' dançarino(s) • '+Math.round(s.analysis.coverage*100)+'% de cobertura':'Sem poses confiáveis • prática livre'):'Vídeo local'})),...youtubeSongs.map(s=>({...s,type:'youtube',description:'YouTube • Prática livre'})),DEMO_SONG];
+  const filtered=songs.filter(s=>s.title.toLocaleLowerCase('pt-BR').includes(query));
+  $('songCount').textContent=filtered.length+' '+(filtered.length===1?'opção':'opções');$('emptySongs').hidden=filtered.length!==0;
+  for(const song of filtered){
+    const card=el('article','song-card'),cover=el('div','song-cover '+(song.type==='demo'?'demo-cover':song.type==='local'?'local-cover':''));
+    cover.append(el('span','cover-icon',song.type==='youtube'?'▶':song.type==='demo'?'♬':'♫'));
+    if(song.type==='youtube'){
+      const image=el('img');image.alt='';image.loading='lazy';image.src='https://i.ytimg.com/vi/'+song.id+'/hqdefault.jpg';
+      image.onerror=()=>image.remove();cover.append(image);
+    }
+    const info=el('div','song-info'),title=el('h3','',song.title),desc=el('p','song-description',song.description),actions=el('div','song-actions');
+    const local=song.type==='local',key=songKey(song),working=local&&batch?.current===key,queued=local&&batch?.keys.has(key)&&!song.analysis&&!analysisFailures.has(key);
+    const error=local&&analysisFailures.get(key),ready=local&&!!song.analysis;
+    const play=el('button','button primary',local&&!ready?(working?'Analisando...':error?'Tentar novamente':queued?'Aguardando...':'Analisar'):'▶ Dançar');
+    play.type='button';play.disabled=libraryBusy();play.onclick=()=>song.type==='youtube'?openYoutubeSong(song):local?(ready?openReadySong(song):refreshAndAnalyze()):openDemo();
+    actions.append(play);
+    info.append(title);
+    if(local){
+      const state=ready?(song.analysis.quality==='insuficiente'?'Pronta para prática':'Pronta'):working?'Em análise':error?'Não foi possível analisar':queued?'Na fila':'Análise pendente';
+      const badge=el('span','song-status '+(ready?'ready':working?'working':error?'failed':''),state);if(error)badge.title=error;
+      info.append(badge);
+    }
+    if(song.type==='youtube'){
+      const remove=el('button','button text song-remove','×');remove.type='button';remove.title='Remover da biblioteca';remove.setAttribute('aria-label','Remover '+song.title);
+      remove.onclick=()=>{youtubeSongs=youtubeSongs.filter(item=>item.id!==song.id);saveYoutubeSongs();renderSongs();};actions.append(remove);
+    }
+    info.append(desc,actions);card.append(cover,info);grid.append(card);
+  }
+}
+function updateLibraryControls(){
+  $('refreshSongs').disabled=libraryBusy()||!!libraryFetch;
+  $('refreshSongs').textContent=batch?'Analisando...':scanRequested||libraryFetch?'Atualizando...':'Atualizar biblioteca';
+  $('menuFile').disabled=libraryBusy();
+  $('cancelLibraryAnalysis').hidden=!batch;
+  $('cancelLibraryAnalysis').disabled=!!batch?.controller.signal.aborted;
+  $('cancelLibraryAnalysis').textContent=batch?.controller.signal.aborted?'Cancelando...':'Cancelar';
+}
+async function refreshLibrary(silent=false){
+  if(!httpMode)return true;
+  if(libraryFetch)return libraryFetch;
+  libraryFetch=(async()=>{
+    try{
+      const response=await fetch('/api/songs',{cache:'no-store'});if(!response.ok)throw Error('Não foi possível ler a biblioteca.');
+      const data=await response.json();
+      const nextSongs=Array.isArray(data)?data.filter(s=>typeof s.title==='string'&&typeof s.filename==='string').map(s=>({title:s.title,filename:s.filename,url:'/media/'+encodeURIComponent(s.filename),fingerprint:s.fingerprint,analysis:s.analysis})):[]; 
+      const changed=JSON.stringify(localSongs)!==JSON.stringify(nextSongs);localSongs=nextSongs;$('localServerNotice').hidden=true;
+      if(changed)renderSongs();return true;
+    }catch(e){console.warn(e);$('localServerNotice').hidden=false;return false;}
+  })();
+  updateLibraryControls();
+  try{return await libraryFetch;}finally{libraryFetch=null;updateLibraryControls();}
+}
+function menuStatus(message,error=false){const status=$('addSongStatus');status.textContent=message;status.classList.toggle('error',error);}
+$('addSongForm').onsubmit=e=>{
+  e.preventDefault();const title=$('songTitle').value.trim(),id=parseYoutubeId($('songUrl').value);
+  if(!title||!id){menuStatus('Informe um nome e um link de vídeo válido do YouTube.',true);return;}
+  if(youtubeSongs.some(s=>s.id===id)){menuStatus('Esse vídeo já está no seu menu.',true);return;}
+  youtubeSongs.push({title:title.slice(0,100),id});const saved=saveYoutubeSongs();$('songTitle').value='';$('songUrl').value='';$('songSearch').value='';renderSongs();menuStatus(saved?'Música adicionada à biblioteca.':'Música adicionada nesta sessão; o navegador não permitiu salvar.',!saved);
+};
+$('songSearch').addEventListener('input',renderSongs);$('refreshSongs').onclick=()=>refreshAndAnalyze();
+$('menuFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(file)await importLocalFile(file);};
+function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}cam.srcObject=null;resetPlayerTracking();updateCameraPanels('off');$('camToggle').textContent='Ativar câmera';}
+function closeYoutube(){youtubeGeneration++;if(youtubePlayer){try{youtubePlayer.destroy();}catch{}youtubePlayer=null;}$('youtubeLayer').replaceChildren();}
+function clearReference(){closeYoutube();ref.pause();ref.hidden=true;ref.removeAttribute('src');ref.load();if(fileURL)URL.revokeObjectURL(fileURL);fileURL=null;activeAnalysis=null;referencePose=null;lastRefTime=-1;}
+function showGame(){ $('menuView').hidden=true;$('gameView').hidden=false;$('backToMenu').hidden=false;$('engineStatus').hidden=false;window.scrollTo(0,0); }
+function setMode(newMode){
+  mode=newMode;const yt=mode==='youtube';$('refStage').classList.toggle('youtube-mode',yt);$('youtubeLayer').hidden=!yt;refCanvas.hidden=yt;$('moveLabel').hidden=yt;$('transport').hidden=yt;updatePlayerLayout();$('practiceMessage').hidden=!yt;$('openYouTube').hidden=!yt;$('mirrorSwitch').hidden=yt;$('skeletonSwitch').hidden=yt;$('export').hidden=yt;updateReferenceView();
+}
+function showMenu(){setPlaying(false);clearReference();stopCamera();setMode('demo');$('gameView').hidden=true;$('menuView').hidden=false;$('backToMenu').hidden=true;$('engineStatus').hidden=true;window.scrollTo(0,0);if(!importing)refreshLibrary();}
+$('backToMenu').onclick=showMenu;
+function openDemo(){if($('gameView').hidden){playerCount=1;$('playerCount').value='1';resetPlayerTracking();}setPlaying(false);clearReference();setMode('demo');showGame();reset();loadedName='Demonstração';$('sourceName').textContent=loadedName;$('referenceState').textContent='DEMO';updateTime();notice('Demonstração original de 24 segundos. Repita os movimentos do boneco.');}
+function openLocalSource(url,title,isObjectURL,analysis){
+  setPlaying(false);clearReference();activeAnalysis=analysis;setMode('video');showGame();reset();
+  if(isObjectURL)fileURL=url;loadedName=title;referenceAspect=analysis.aspect;ref.src=url;ref.hidden=false;ref.load();
+  $('sourceName').textContent=title;$('referenceState').textContent='ANALISADO';$('moveLabel').textContent='Coreografia analisada';
+  notice(analysis.summary.quality==='insuficiente'?'Poucas poses confiáveis. A pontuação pode ser limitada.':'Coreografia pronta! Ative a câmera. Cada jogador recebe sua própria pontuação.');
+}
+async function importLocalFile(file){
+  if(libraryBusy())return;
+  importing=true;showMenu();updateLibraryControls();renderSongs();
+  try{
+    if(httpMode){
+      setLibraryStatus('Importando vídeo...',0);
+      const response=await fetch('/api/import',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Camili-Import':'1','X-Video-Name':encodeURIComponent(file.name)},body:file});
+      if(!response.ok)throw Error(await response.text());
+      const song=await response.json();
+      if(libraryFetch)await libraryFetch;
+      if(!localSongs.some(x=>x.filename===song.filename))localSongs.push(song);
+    }else sessionSongs.push({url:URL.createObjectURL(file),title:file.name,objectURL:true,analysis:null});
+  }catch(error){
+    console.warn(error);sessionSongs.push({url:URL.createObjectURL(file),title:file.name,objectURL:true,analysis:null});
+  }finally{importing=false;updateLibraryControls();renderSongs();}
+  await refreshAndAnalyze();
+}
+const analysisVideo=$('analysisVideo');
+function clearAnalysisVideo(){
+  analysisVideo.pause();analysisVideo.removeAttribute('src');analysisVideo.load();
+}
+function waitVideo(video,event,signal,action){
+  return new Promise((resolve,reject)=>{
+    if(signal.aborted)return reject(new DOMException('Cancelado','AbortError'));
+    const abort=()=>finish(new DOMException('Cancelado','AbortError')),fail=()=>finish(Error('Não foi possível decodificar o vídeo. Tente MP4 ou WebM.'));
+    const done=()=>finish(),timer=setTimeout(()=>finish(Error('O vídeo demorou demais para responder. Tente novamente.')),20000);
+    function finish(error){clearTimeout(timer);signal.removeEventListener('abort',abort);video.removeEventListener(event,done);video.removeEventListener('error',fail);error?reject(error):resolve();}
+    video.addEventListener(event,done,{once:true});video.addEventListener('error',fail,{once:true});signal.addEventListener('abort',abort,{once:true});
+    try{action?.();}catch(error){finish(error);}
+  });
+}
+async function seekAnalysis(t,signal){
+  if(Math.abs(analysisVideo.currentTime-t)<.0001&&analysisVideo.readyState>=2&&!analysisVideo.seeking)return;
+  await waitVideo(analysisVideo,'seeked',signal,()=>{analysisVideo.currentTime=t;});
+  if(analysisVideo.readyState<2)await waitVideo(analysisVideo,'loadeddata',signal);
+}
+const analysisEndpoint=song=>song.filename&&song.fingerprint?'/api/analysis?file='+encodeURIComponent(song.filename):null;
+async function loadSavedAnalysis(song,signal){
+  if(song.data)return song.data;
+  const endpoint=analysisEndpoint(song);if(!endpoint)return null;
+  const response=await fetch(endpoint,{cache:'no-store',signal});
+  if(response.status===404)return null;
+  if(!response.ok)throw Error('Não foi possível carregar a análise salva.');
+  const data=await response.json();
+  return data.format===Choreo.ANALYSIS_FORMAT&&data.fingerprint===song.fingerprint&&data.summary&&data.frames?.length?data:null;
+}
+async function analyzeSong(song,onProgress,signal){
+  let detector=null;
+  try{
+    signal.throwIfAborted();onProgress(0);
+    if(!song.objectURL&&!analysisEndpoint(song))throw Error('Reinicie o servidor pelo iniciar.cmd para salvar análises.');
+    const existing=await loadSavedAnalysis(song,signal);
+    if(existing){onProgress(1);return existing;}
+    await waitVideo(analysisVideo,'loadeddata',signal,()=>{analysisVideo.src=song.url;analysisVideo.load();});
+    const duration=analysisVideo.duration,aspect=analysisVideo.videoWidth/analysisVideo.videoHeight;
+    if(!Number.isFinite(duration)||duration<=0||duration>1200||!Number.isFinite(aspect)||aspect<.15||aspect>5)throw Error('Use um vídeo válido de até 20 minutos.');
+    await loadRuntime();signal.throwIfAborted();detector=await makeDetector(Choreo.MAX_DANCERS);signal.throwIfAborted();
+    const fps=Choreo.ANALYSIS_FPS,total=Math.ceil(duration*fps),frames=[];let centers=Array(Choreo.MAX_DANCERS).fill(null);
+    for(let i=0;i<total;i++){
+      signal.throwIfAborted();const t=i/fps;await seekAnalysis(t,signal);signal.throwIfAborted();
+      const output=detector.detectForVideo(analysisVideo,t*1000);
+      const tracked=Choreo.associatePoses(output.landmarks,centers,Choreo.MAX_DANCERS,{aspect,requireComplete:true});centers=tracked.centers;
+      frames.push({t,poses:tracked.poses.map(Choreo.compactPose)});
+      if(i%4===0||i===total-1){onProgress(.98*(i+1)/total);await new Promise(r=>setTimeout(r,0));}
+    }
+    signal.throwIfAborted();
+    const data={format:Choreo.ANALYSIS_FORMAT,fingerprint:song.fingerprint||null,fps,duration,aspect,frames,summary:Choreo.summarizeFrames(frames)};
+    const endpoint=analysisEndpoint(song);
+    if(endpoint){
+      const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-Camili-Analysis':'1'},body:JSON.stringify(data),signal});
+      if(!response.ok)throw Error('Não foi possível salvar a análise. Atualize e tente novamente.');
+      data.summary=(await response.json()).summary;
+    }
+    signal.throwIfAborted();onProgress(1);return data;
+  }finally{detector?.close?.();clearAnalysisVideo();}
+}
+function setLibraryStatus(message,value,kind=''){
+  const panel=$('libraryAnalysis');
+  panel.hidden=false;panel.classList.toggle('done',kind==='done');panel.classList.toggle('error',kind==='error');
+  $('libraryAnalysisStatus').textContent=message;$('libraryAnalysisProgress').value=value;
+  $('libraryAnalysisPercent').textContent=Math.round(value)+'%';
+}
+function applyAnalysis(song,data){
+  const item=allLocalSongs().find(s=>songKey(s)===songKey(song));
+  if(item){item.analysis=data.summary;if(item.objectURL)item.data=data;}
+  analysisFailures.delete(songKey(song));
+}
+async function refreshAndAnalyze(){
+  if(libraryBusy())return;
+  scanRequested=true;setLibraryStatus('Atualizando biblioteca...',0);updateLibraryControls();renderSongs();
+  try{
+    const listed=await refreshLibrary();
+    const candidates=listed?allLocalSongs():sessionSongs;
+    const pending=candidates.filter(song=>!song.analysis);
+    if(!pending.length){
+      setLibraryStatus(listed?'Biblioteca atualizada • '+candidates.filter(s=>s.analysis).length+' pronta(s)':'Não foi possível atualizar a biblioteca.',listed?100:0,listed?'done':'error');return;
+    }
+    await runLibraryBatch(pending);
+  }finally{scanRequested=false;updateLibraryControls();renderSongs();}
+}
+async function runLibraryBatch(songs){
+  const controller=new AbortController();
+  const job={controller,keys:new Set(songs.map(songKey)),current:null};batch=job;
+  songs.forEach(s=>analysisFailures.delete(songKey(s)));
+  updateLibraryControls();renderSongs();
+  let result;
+  try{
+    // Keep gameplay off during decoding so the reference and camera models do not compete for GPU.
+    if(modelPromise)await modelPromise;
+    playerModel?.close?.();playerModel=null;playerModelCount=0;
+    result=await Choreo.runAnalysisQueue(songs,{
+      signal:controller.signal,analyze:analyzeSong,
+      onStart(song,index,total){job.current=songKey(song);setLibraryStatus('Analisando músicas: '+(index+1)+' de '+total,100*index/total);renderSongs();},
+      onProgress(_song,fraction,finished,total){
+        const value=100*(finished+fraction)/total;$('libraryAnalysisProgress').value=value;$('libraryAnalysisPercent').textContent=Math.round(value)+'%';
+      },
+      onSuccess(song,data){applyAnalysis(song,data);job.current=null;renderSongs();},
+      onFailure(song,error){console.warn('Falha na análise:',song.title,error);analysisFailures.set(songKey(song),error.message||'Falha na análise.');job.current=null;renderSongs();}
+    });
+    const {succeeded,failed,total,cancelled,finished}=result;
+    if(cancelled)setLibraryStatus('Análise cancelada • '+succeeded+' pronta(s)',100*finished/total,'');
+    else if(failed)setLibraryStatus(succeeded+' pronta(s) • '+failed+' com erro. Atualize para tentar novamente.',100,'error');
+    else setLibraryStatus(succeeded+' música(s) pronta(s) para dançar!',100,'done');
+  }catch(error){console.error(error);setLibraryStatus('Não foi possível concluir a análise. Atualize para tentar novamente.',0,'error');}
+  finally{if(batch===job)batch=null;updateLibraryControls();renderSongs();}
+}
+$('cancelLibraryAnalysis').onclick=()=>{batch?.controller.abort();updateLibraryControls();};
+async function openReadySong(song){
+  if(libraryBusy())return;
+  openingSong=true;updateLibraryControls();renderSongs();
+  try{
+    const data=await loadSavedAnalysis(song);
+    if(!data)throw Error('A análise não está mais disponível. Atualize a biblioteca.');
+    playerCount=Math.max(1,Math.min(4,data.summary.coaches||1));$('playerCount').value=String(playerCount);
+    resetPlayerTracking();openLocalSource(song.url,song.title,false,data);
+  }catch(error){
+    console.warn(error);const item=allLocalSongs().find(s=>songKey(s)===songKey(song));
+    if(item)item.analysis=null;
+    setLibraryStatus('Não foi possível abrir a análise. Atualize a biblioteca.',0,'error');
+  }finally{openingSong=false;updateLibraryControls();renderSongs();}
+}
+window.addEventListener('pagehide',()=>batch?.controller.abort());
+let apiPromise=null;
+function loadYoutubeAPI(){
+  if(window.YT?.Player)return Promise.resolve(window.YT);
+  if(apiPromise)return apiPromise;
+  apiPromise=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';
+    const timer=setTimeout(()=>reject(Error('API do YouTube indisponível')),10000);window.onYouTubeIframeAPIReady=()=>{clearTimeout(timer);resolve(window.YT);};script.onerror=()=>{clearTimeout(timer);reject(Error('API do YouTube indisponível'));};document.head.append(script);
+  }).catch(error=>{apiPromise=null;throw error;});return apiPromise;
+}
+function youtubeFallback(song,message,localOnly=false){
+  const box=el('div','youtube-fallback'),heading=el('strong','',localOnly?'Use o inicializador':'Vídeo indisponível neste player'),body=el('p','',message),link=el('a','button secondary','Abrir no YouTube');
+  link.href='https://www.youtube.com/watch?v='+song.id;link.target='_blank';link.rel='noopener';box.append(heading,body,link);$('youtubeLayer').replaceChildren(box);
+}
+function openYoutubeSong(song){
+  playerCount=1;$('playerCount').value='1';resetPlayerTracking();
+  setPlaying(false);clearReference();setMode('youtube');showGame();resetScore();loadedName=song.title;$('sourceName').textContent=song.title;$('referenceState').textContent='YOUTUBE';$('openYouTube').href='https://www.youtube.com/watch?v='+song.id;
+  notice('Prática livre: ative sua câmera e dê play no vídeo. A imagem da webcam não é exibida.');
+  if(!httpMode){youtubeFallback(song,'Feche este arquivo e execute iniciar.cmd para abrir pelo servidor local e incorporar o vídeo.',true);return;}
+  const generation=youtubeGeneration,iframe=el('iframe');iframe.title='Coreografia: '+song.title;iframe.id='youtubePlayerFrame';iframe.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';iframe.allowFullscreen=true;iframe.referrerPolicy='strict-origin-when-cross-origin';
+  iframe.src='https://www.youtube.com/embed/'+song.id+'?enablejsapi=1&playsinline=1&origin='+encodeURIComponent(location.origin);
+  $('youtubeLayer').append(iframe);
+  loadYoutubeAPI().then(YT=>{
+    if(generation!==youtubeGeneration||mode!=='youtube')return;
+    youtubePlayer=new YT.Player(iframe,{events:{onError:event=>{
+      if(generation!==youtubeGeneration)return;const messages={100:'O vídeo foi removido ou está privado.',101:'O proprietário não permite reprodução incorporada.',150:'O proprietário não permite reprodução incorporada.',153:'O YouTube recusou a identificação do player. Abra o jogo pelo iniciar.cmd.'};
+      notice(messages[event.data]||'O YouTube não conseguiu reproduzir este vídeo. Use o link original.',true);
+    }}});
+  }).catch(()=>{if(generation===youtubeGeneration&&mode==='youtube')notice('Use os controles do próprio vídeo. Se ele não abrir, utilize o link original.',false);});
+}
+$('localServerNotice').hidden=httpMode;
+renderSongs();refreshLibrary();
+if(httpMode){
+  const checkLibrary=()=>{if(!libraryBusy()&&!document.hidden&&!$('menuView').hidden)refreshLibrary(true);};
+  setInterval(checkLibrary,5000);
+  document.addEventListener('visibilitychange',checkLibrary);
+}
+
+function updatePlayerLayout(){
+  const duet=playerCount>1,yt=mode==='youtube';$('scoreStats').hidden=yt||duet;$('duetStats').hidden=yt||!duet;
+  $('duetCard3').hidden=playerCount<3;$('duetCard4').hidden=playerCount<4;
+  $('cameraGrid').setAttribute('data-players',String(playerCount));$('cameraGrid').classList.toggle('camera-expanded',cameraExpanded);
+  playerPanels.forEach((panel,i)=>{panel.window.hidden=i>=playerCount;panel.title.textContent='Jogador '+(i+1);});
+  updateCameraPanels(stream?'active':'off');
+  $('cameraSize').textContent=cameraExpanded?'Reduzir janelas':'Ampliar janelas';$('cameraSize').setAttribute('aria-pressed',String(cameraExpanded));
+}
+$('cameraSize').onclick=()=>{cameraExpanded=!cameraExpanded;updatePlayerLayout();};
+$('playerCount').onchange=async e=>{
+  const desired=Math.max(1,Math.min(4,Number(e.target.value)||1));if(desired===playerCount)return;
+  playerCount=desired;if(playing)setPlaying(false);resetPlayerTracking();resetScore();updatePlayerLayout();
+  if(mode!=='youtube'){demoTime=0;if(mode==='video'&&Number.isFinite(ref.duration))ref.currentTime=0;referencePose=null;lastRefTime=-1;updateTime();}
+  if(stream){updateCameraPanels('loading');$('playerCount').disabled=true;if(!await ensureModels())updateCameraPanels('error');$('playerCount').disabled=playing;}
+  notice(playerCount>1?'Modo grupo: fiquem lado a lado, com o corpo inteiro na câmera. Cada jogador tem uma cor.':'Modo individual. Posicione seu corpo inteiro na câmera.');
+};
+updatePlayerLayout();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+CAMILI DANCE - jogo local
+
+Execute iniciar.cmd e mantenha o terminal aberto (http://127.0.0.1:4187/).
+Se o jogo ja estiver aberto, feche o terminal antigo antes de iniciar novamente.
+O inicializador prioriza o Node.js instalado no Windows. Se nao encontrar,
+usa a versao portatil da pasta runtime.
+
+BIBLIOTECA E ANALISE AUTOMATICA
+1. Coloque videos proprios ou autorizados em musicas, ou use Importar video.
+2. Clique em Atualizar biblioteca. Todas as musicas novas ou pendentes entram
+   em uma fila de analise automatica. O menu mostra apenas uma barra de progresso;
+   o video e os esqueletos nao sao exibidos durante o processamento.
+   Sao coletadas 8 amostras de pose por segundo, ate 20 minutos por video.
+3. Cada musica recebe a indicacao Pronta quando a analise for salva.
+   As analises ficam em musicas/.analises e sao reutilizadas. Se o arquivo
+   mudar, uma nova analise sera necessaria. Se houver erro, clique em Atualizar
+   biblioteca para tentar de novo. Mantenha a aba aberta durante a analise.
+4. Para evitar sobrecarga da IA, aguarde a fila terminar antes de iniciar uma
+   partida. Cancelar interrompe a fila e preserva as analises concluidas.
+5. Clique em Dancar em uma musica pronta. O jogo sugere o numero de jogadores
+   conforme o numero de dancarinos detectados; voce pode escolher de 1 a 4.
+6. Ative a camera, afaste-se para mostrar o corpo inteiro e clique em Iniciar.
+
+MULTIJOGADOR (EXPERIMENTAL)
+Rosa: jogador 1. Lilas: jogador 2. Verde: jogador 3. Amarelo: jogador 4.
+Fiquem lado a lado, com o corpo inteiro visivel na mesma webcam.
+O jogo compara as poses de cada jogador com uma referencia. Se houver menos
+referencias que jogadores, as referencias sao compartilhadas.
+A mesma webcam alimenta uma janela pequena de esqueleto por jogador, sem exibir a imagem real. Jogador 1: canto inferior esquerdo; jogador 2: inferior direito; jogador 3: superior esquerdo; jogador 4: superior direito. Cada pessoa tem placar separado.
+O rastreador filtra deteccoes sobrepostas e deixa de pontuar quando partes essenciais do corpo estao fora do enquadramento. Cortes, oclusoes, pessoas pequenas e coreografias estilizadas podem reduzir
+a qualidade da deteccao. Posicionamento e desempenho dependem da webcam e PC.
+Trechos sem referencia detectada nao recebem pontos.
+
+OUTRAS FORMAS DE JOGAR
+- YouTube incorporado: pratica livre, sem analise ou pontuacao automatica.
+- Demonstracao: rotina original do jogo; nao necessita analise.
+- Camili Dance.html aberto diretamente: analise apenas na sessao,
+  sem persistencia de videos/analises. Prefira iniciar.cmd.
+- O carregamento inicial do MediaPipe e do modelo requer acesso a internet.
+
+TESTES TECNICOS
+node.exe --test tests\choreography.test.mjs tests\library-background.test.mjs
