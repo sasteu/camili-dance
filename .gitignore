@@ -1,0 +1,31 @@
+# Media, pose caches, and downloader working files (local only)
+musicas/
+.analises/
+.metube/
+.metube-temp/
+coreografia-pose.json
+*.pose.json
+*.mp4
+*.webm
+*.mov
+*.m4v
+*.ogv
+*.avi
+*.mkv
+*.mp3
+*.wav
+*.m4a
+*.ogg
+*.flac
+*.part
+
+# Local runtime, dependencies, and configuration
+runtime/
+node_modules/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
